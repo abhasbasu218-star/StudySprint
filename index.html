@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d25">
+  <meta name="description" content="StudySprint — your personal study planner, progress tracker and revision companion.">
+  <title>StudySprint — Plan. Study. Achieve.</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="aurora aurora-one" aria-hidden="true"></div>
+  <div class="aurora aurora-two" aria-hidden="true"></div>
+  <div class="aurora aurora-three" aria-hidden="true"></div>
+  <div class="starfield" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar glass">
+      <a class="brand" href="#dashboard" aria-label="StudySprint dashboard">
+        <span class="brand-mark">✦</span>
+        <span>Study<span class="gradient-text">Sprint</span></span>
+      </a>
+      <div class="sidebar-caption">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="dashboard"><span>▦</span>Dashboard</button>
+        <button class="nav-link" data-view="add"><span>＋</span>Add session</button>
+        <button class="nav-link" data-view="history"><span>☷</span>Study history</button>
+        <button class="nav-link" data-view="goals"><span>◎</span>Goals & insights</button>
+        <button class="nav-link" data-view="timer"><span>◷</span>Focus timer</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="mini-quote glass-inner">
+          <span class="quote-spark">✧</span>
+          <p>Small steps every day lead to big results.</p>
+          <small>KEEP YOUR MOMENTUM</small>
+        </div>
+        <div class="storage-note"><span class="status-dot"></span> Saved on this device</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow" id="greeting">YOUR PERSONAL STUDY SPACE</div>
+          <h1 id="page-title">Good to see you, learner <span class="wave">✦</span></h1>
+          <p class="subheading" id="page-subtitle">Here’s how your learning is progressing.</p>
+        </div>
+        <div class="top-actions">
+          <div class="today-pill glass"><span>◷</span><span id="today-label"></span></div>
+          <button class="icon-button glass" id="theme-toggle" aria-label="Switch theme" title="Switch dark/light theme">☼</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-dashboard">
+        <div class="stats-grid">
+          <article class="stat-card glass accent-violet">
+            <div class="stat-top"><span class="stat-label">Study time · last 7 days</span><span class="stat-icon">◷</span></div>
+            <div class="stat-value" id="stat-hours">0<span>h</span> 0<span>m</span></div>
+            <div class="stat-foot">Across all your subjects</div>
+          </article>
+          <article class="stat-card glass accent-cyan">
+            <div class="stat-top"><span class="stat-label">Subjects studied</span><span class="stat-icon">▤</span></div>
+            <div class="stat-value" id="stat-subjects">0</div>
+            <div class="stat-foot">In the last 7 days</div>
+          </article>
+          <article class="stat-card glass accent-pink">
+            <div class="stat-top"><span class="stat-label">Weakest subject</span><span class="stat-icon">✧</span></div>
+            <div class="stat-value stat-word" id="stat-weakest">Not enough data</div>
+            <div class="stat-foot" id="weakest-foot">Add confidence ratings to see insights</div>
+          </article>
+          <article class="stat-card glass accent-green">
+            <div class="stat-top"><span class="stat-label">Study streak</span><span class="stat-icon">🔥</span></div>
+            <div class="stat-value" id="stat-streak">0 <span>days</span></div>
+            <div class="stat-foot">Consecutive days with study</div>
+          </article>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="panel glass goal-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">YOUR WEEKLY TARGET</div><h2>Weekly study goal</h2></div>
+              <button class="text-button" data-go="goals">Edit goal ↗</button>
+            </div>
+            <div class="goal-content">
+              <div class="ring-wrap">
+                <div class="progress-ring" id="progress-ring"><div class="ring-center"><strong id="goal-percent">0%</strong><span>complete</span></div></div>
+              </div>
+              <div class="goal-numbers">
+                <div class="goal-big" id="goal-hours">0.0 <span>/ 10 hrs</span></div>
+                <p>Keep showing up. Every session counts.</p>
+                <div class="progress-track"><div class="progress-fill" id="goal-bar"></div></div>
+                <div class="goal-meta"><span id="goal-left">10 hours remaining</span><span id="goal-target">10h target</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel glass chart-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">WHERE YOUR TIME GOES</div><h2>Study time by subject</h2></div>
+              <span class="small-chip">Last 7 days</span>
+            </div>
+            <div class="chart-wrap"><canvas id="subject-chart" role="img" aria-label="Doughnut chart showing study time by subject"></canvas><div class="chart-empty" id="chart-empty">Log a session to see your subject breakdown.</div></div>
+            <div class="chart-legend" id="chart-legend"></div>
+          </article>
+
+          <article class="panel glass alerts-panel">
+            <div class="panel-heading"><div><div class="eyebrow">A LITTLE NUDGE</div><h2>Smart alerts</h2></div><span class="alert-count" id="alert-count">0</span></div>
+            <div id="alerts-list" class="alerts-list"></div>
+          </article>
+
+          <article class="panel glass recent-panel">
+            <div class="panel-heading"><div><div class="eyebrow">KEEP THE MOMENTUM</div><h2>Recent sessions</h2></div><button class="text-button" data-go="history">View history ↗</button></div>
+            <div id="recent-list" class="recent-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-add">
+        <div class="section-intro"><div class="eyebrow">BUILD YOUR CONSISTENCY</div><h2 id="entry-heading">Add a study session</h2><p>Every focused minute moves you forward.</p></div>
+        <div class="form-card glass">
+          <form id="session-form" novalidate>
+            <input type="hidden" id="edit-id">
+            <div class="form-grid">
+              <label class="field"><span>Study date <b>*</b></span><input id="study-date" type="date" required></label>
+              <label class="field"><span>Subject <b>*</b></span>
+                <select id="study-subject" required>
+                  <option value="">Choose a subject</option>
+                  <option>Mathematics</option><option>Science</option><option>English</option><option>Bengali</option><option>History</option><option>Geography</option><option>Computer</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Other</option>
+                </select>
+              </label>
+              <label class="field"><span>Minutes studied <b>*</b></span><input id="study-minutes" type="number" min="1" max="1440" step="1" placeholder="e.g. 45" required><small>Enter a whole number between 1 and 1440.</small></label>
+              <label class="field"><span>Confidence <b>*</b></span>
+                <select id="study-confidence" required>
+                  <option value="">How confident do you feel?</option>
+                  <option value="1">1 — Need a lot of help</option><option value="2">2 — Not confident yet</option><option value="3">3 — Getting there</option><option value="4">4 — Confident</option><option value="5">5 — I know this well</option>
+                </select>
+              </label>
+              <label class="field field-wide"><span>Topic / notes <small>(optional)</small></span><input id="study-notes" type="text" maxlength="100" placeholder="e.g. Algebra — linear equations"></label>
+            </div>
+            <div class="form-message" id="form-message" role="alert"></div>
+            <div class="form-actions"><button type="button" class="secondary-button" id="cancel-edit" hidden>Cancel</button><button class="primary-button" type="submit" id="save-session">Save study session <span>↗</span></button></div>
+          </form>
+        </div>
+        <div class="tip-card glass-inner"><span>✦</span><p><strong>Quick tip</strong> Be honest with your confidence rating. It helps StudySprint spot the subjects that deserve a little extra revision.</p></div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="section-intro"><div class="eyebrow">YOUR LEARNING JOURNEY</div><h2>Study history</h2><p>Review, search, edit or remove your study sessions.</p></div>
+        <div class="panel glass history-panel">
+          <div class="filters">
+            <label class="search-box"><span>⌕</span><input id="history-search" type="search" placeholder="Search subject or topic..."></label>
+            <select id="filter-subject" aria-label="Filter by subject"><option value="">All subjects</option></select>
+            <label class="date-filter"><span>From</span><input id="filter-from" type="date"></label>
+            <label class="date-filter"><span>To</span><input id="filter-to" type="date"></label>
+            <button class="secondary-button compact" id="clear-filters">Clear</button>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Date</th><th>Subject / topic</th><th>Time</th><th>Confidence</th><th>Actions</th></tr></thead><tbody id="history-body"></tbody></table>
+          </div>
+          <div class="mobile-history" id="mobile-history"></div>
+          <div class="empty-state" id="history-empty" hidden><span>✧</span><h3>No sessions found</h3><p>Try changing your filters or add your first study session.</p><button class="primary-button" data-go="add">Add a session</button></div>
+          <div class="history-footer" id="history-count"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-goals">
+        <div class="section-intro"><div class="eyebrow">MAKE YOUR TIME COUNT</div><h2>Goals & insights</h2><p>Set a weekly target and understand your study habits.</p></div>
+        <div class="insights-grid">
+          <article class="panel glass goal-settings">
+            <div class="eyebrow">WEEKLY COMMITMENT</div><h2>Set your study goal</h2><p>Choose how many hours you want to study in a rolling 7-day week.</p>
+            <form id="goal-form"><label class="field"><span>Weekly target (hours)</span><input id="goal-input" type="number" min="1" max="168" step="0.5" required></label><button class="primary-button" type="submit">Save weekly goal ↗</button><div class="form-message" id="goal-message" role="status"></div></form>
+          </article>
+          <article class="panel glass insight-card"><div class="eyebrow">YOUR CONSISTENCY</div><h2>Study streak</h2><div class="insight-number" id="streak-large">0 <small>days</small></div><p id="streak-message">Start today and build your streak.</p><div class="week-dots" id="week-dots"></div></article>
+          <article class="panel glass insight-card"><div class="eyebrow">CONFIDENCE CHECK</div><h2>Subject confidence</h2><div id="confidence-list" class="confidence-list"></div></article>
+          <article class="panel glass insight-card"><div class="eyebrow">YOUR NEXT STEP</div><h2>Study coach</h2><div id="coach-message" class="coach-message"></div><button class="secondary-button" id="refresh-coach">Refresh suggestion ↻</button></article>
+        </div>
+        <div class="panel glass exam-panel">
+          <div><div class="eyebrow">A DATE TO WORK TOWARDS</div><h2>Exam countdown</h2><p>Set an upcoming exam date to keep it in sight.</p></div>
+          <form id="exam-form" class="exam-form"><label class="field"><span>Exam name</span><input id="exam-name" type="text" maxlength="50" placeholder="e.g. Final examination"></label><label class="field"><span>Exam date</span><input id="exam-date" type="date"></label><button class="primary-button" type="submit">Save exam date</button></form>
+          <div class="exam-countdown" id="exam-countdown">No exam date set yet.</div>
+        </div>
+      </section>
+
+      <section class="view" id="view-timer">
+        <div class="section-intro"><div class="eyebrow">FOCUS ON ONE THING</div><h2>Focus timer</h2><p>Give one subject your undivided attention.</p></div>
+        <div class="timer-layout">
+          <div class="panel glass timer-panel">
+            <div class="timer-mode"><button class="mode-button active" data-minutes="25">Focus · 25 min</button><button class="mode-button" data-minutes="5">Short break · 5 min</button><button class="mode-button" data-minutes="15">Long break · 15 min</button></div>
+            <div class="timer-circle" id="timer-circle"><div><strong id="timer-display">25:00</strong><span id="timer-status">READY TO FOCUS</span></div></div>
+            <div class="timer-controls"><button class="primary-button" id="timer-start">Start focus</button><button class="secondary-button" id="timer-reset">Reset</button></div>
+            <label class="field timer-subject"><span>What are you working on?</span><select id="timer-subject"><option>Mathematics</option><option>Science</option><option>English</option><option>Bengali</option><option>History</option><option>Geography</option><option>Computer</option><option>Other</option></select></label>
+            <p class="timer-hint">When a focus timer finishes, you can save the completed 25-minute session to your history.</p>
+          </div>
+          <div class="panel glass timer-side"><div class="eyebrow">THE POMODORO IDEA</div><h2>Work with your brain, not against it.</h2><p>Try a focused work interval, then take a short break. A few distraction-free minutes can make a real difference.</p><div class="timer-steps"><div><b>01</b><span>Choose one task</span></div><div><b>02</b><span>Focus until the timer ends</span></div><div><b>03</b><span>Take a break and repeat</span></div></div></div>
+        </div>
+      </section>
+
+      <footer class="app-footer"><span>✦ StudySprint</span><span>Your time. Your progress. Your success.</span><span>Data stays in this browser.</span></footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="delete-modal" hidden>
+    <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="modal-icon">!</div><h2 id="delete-title">Delete this session?</h2><p>This action cannot be undone.</p>
+      <div class="modal-actions"><button class="secondary-button" id="keep-session">Keep it</button><button class="danger-button" id="confirm-delete">Delete session</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="finish-modal" hidden>
+    <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+      <div class="modal-icon success-icon">✦</div><h2 id="finish-title">Focus session complete!</h2><p>You made time for your goals. Save this 25-minute session to your study history?</p>
+      <div class="modal-actions"><button class="secondary-button" id="skip-save">Not now</button><button class="primary-button" id="save-timer-session">Save session</button></div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

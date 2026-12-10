@@ -1,0 +1,17 @@
+{
+  "name": "StudySprint — Smart Study Planner",
+  "short_name": "StudySprint",
+  "description": "Your personal study planner and progress tracker.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090d25",
+  "theme_color": "#090d25",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

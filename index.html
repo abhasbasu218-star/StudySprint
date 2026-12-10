@@ -20,7 +20,31 @@
   <div class="aurora aurora-three" aria-hidden="true"></div>
   <div class="starfield" aria-hidden="true"></div>
 
-  <div class="app-shell">
+
+  <section class="auth-screen" id="auth-screen">
+    <div class="auth-card glass">
+      <a class="brand auth-brand" href="#" aria-label="StudySprint home">
+        <span class="brand-mark">✦</span><span>Study<span class="gradient-text">Sprint</span></span>
+      </a>
+      <div class="eyebrow">YOUR PERSONAL STUDY SPACE</div>
+      <h1 id="auth-heading">Welcome back!</h1>
+      <p class="auth-subtitle" id="auth-subtitle">Sign in to continue your learning journey.</p>
+      <form id="auth-form">
+        <label class="field" id="username-field" hidden><span>Username</span><input id="auth-username" type="text" minlength="3" maxlength="24" autocomplete="username" placeholder="Choose a username"></label>
+        <label class="field"><span>Email address</span><input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label class="field"><span>Password</span><input id="auth-password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label>
+        <button class="text-button forgot-link" id="forgot-password" type="button">Forgot password?</button>
+        <button class="primary-button auth-submit" id="auth-submit" type="submit">Sign in ↗</button>
+        <div class="form-message" id="auth-message" role="status" aria-live="polite"></div>
+      </form>
+      <div class="auth-divider"><span>OR</span></div>
+      <button class="secondary-button google-button" id="google-signin" type="button"><span class="google-g">G</span> Continue with Google</button>
+      <p class="auth-switch" id="auth-switch">New to StudySprint? <button type="button" id="toggle-auth">Create an account</button></p>
+      <p class="auth-legal">Your study records are private to your account.</p>
+    </div>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar glass">
       <a class="brand" href="#dashboard" aria-label="StudySprint dashboard">
         <span class="brand-mark">✦</span>
@@ -51,7 +75,7 @@
           <h1 id="page-title">Good to see you, learner <span class="wave">✦</span></h1>
           <p class="subheading" id="page-subtitle">Here’s how your learning is progressing.</p>
         </div>
-        <div class="top-actions">
+        <div class="top-actions"><span class="account-chip" id="account-chip"></span><button class="secondary-button compact" id="logout-button" type="button">Log out</button>
           <div class="today-pill glass"><span>◷</span><span id="today-label"></span></div>
           <button class="icon-button glass" id="theme-toggle" aria-label="Switch theme" title="Switch dark/light theme">☼</button>
         </div>
@@ -107,11 +131,6 @@
             </div>
             <div class="chart-wrap"><canvas id="subject-chart" role="img" aria-label="Doughnut chart showing study time by subject"></canvas><div class="chart-empty" id="chart-empty">Log a session to see your subject breakdown.</div></div>
             <div class="chart-legend" id="chart-legend"></div>
-          </article>
-
-          <article class="panel glass alerts-panel">
-            <div class="panel-heading"><div><div class="eyebrow">A LITTLE NUDGE</div><h2>Smart alerts</h2></div><span class="alert-count" id="alert-count">0</span></div>
-            <div id="alerts-list" class="alerts-list"></div>
           </article>
 
           <article class="panel glass recent-panel">
@@ -201,7 +220,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span>✦ StudySprint</span><span>Your time. Your progress. Your success.</span><span>Data stays in this browser.</span></footer>
+      <footer class="app-footer"><span>✦ StudySprint</span><span>Your time. Your progress. Your success.</span><span>Your study data syncs securely to your account.</span></footer>
     </main>
   </div>
 
@@ -218,6 +237,8 @@
       <div class="modal-actions"><button class="secondary-button" id="skip-save">Not now</button><button class="primary-button" id="save-timer-session">Save session</button></div>
     </div>
   </div>
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth.js"></script>
 </body>
 </html>

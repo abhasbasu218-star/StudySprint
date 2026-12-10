@@ -35,8 +35,14 @@
         theme: s.theme === "light" ? "light" : "dark", examName: s.examName || "", examDate: s.examDate || ""};
     } catch { return {goal:10,theme:"dark",examName:"",examDate:""}; }
   }
-  function saveSessions() { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); }
-  function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+  function saveSessions() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    if (window.StudySprintCloud) window.StudySprintCloud.syncSessions(sessions);
+  }
+  function saveSettings() {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    if (window.StudySprintCloud) window.StudySprintCloud.syncSettings(settings);
+  }
   function localDate(d = new Date()) {
     const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");
     return `${y}-${m}-${day}`;
@@ -80,18 +86,6 @@
     while(days.has(localDate(cursor))){count++;cursor.setDate(cursor.getDate()-1);}
     return count;
   }
-  function getAlerts(weekMinutes) {
-    const alerts=[]; const stats=subjectStats(sessions); const today=localDate();
-    Object.keys(stats).forEach(subject=>{
-      const gap=dateDiff(stats[subject].last,today);
-      if(gap>=3) alerts.push({type:"warning",icon:"↻",html:`You haven’t studied <strong>${escapeHTML(subject)}</strong> for ${gap} days. Time to revise it!`});
-    });
-    const remaining=Math.max(0,settings.goal*60-weekMinutes);
-    if(remaining>0) alerts.push({type:"warning",icon:"◎",html:`You’re <strong>${hoursText(remaining)} hours</strong> short of this week’s target. You can do it!`});
-    else alerts.push({type:"good",icon:"✦",html:`You’ve reached your <strong>weekly study target</strong>. Amazing consistency!`});
-    if(!alerts.length) alerts.push({type:"good",icon:"✓",html:"You’re keeping your subjects fresh. Keep up the great work!"});
-    return alerts.slice(0,6);
-  }
   function renderDashboard() {
     const week=sessions.filter(inLast7),total=week.reduce((a,s)=>a+Number(s.minutes),0),stats=subjectStats(week),allStats=subjectStats(sessions);
     $("stat-hours").innerHTML=`${Math.floor(total/60)}<span>h</span> ${total%60}<span>m</span>`;
@@ -105,8 +99,6 @@
     $("goal-bar").style.width=`${percent}%`; $("goal-left").textContent=remaining?`${hoursText(remaining)} hours remaining`:"Goal completed!";
     $("goal-target").textContent=`${settings.goal}h target`;
     $("progress-ring").style.background=`conic-gradient(var(--purple) 0deg,var(--cyan) ${percent*3.6}deg,rgba(150,160,220,.14) ${percent*3.6}deg)`;
-    const alerts=getAlerts(total); $("alert-count").textContent=alerts.length;
-    $("alerts-list").innerHTML=alerts.map(a=>`<div class="alert-item ${a.type}"><span class="alert-symbol">${a.icon}</span><p>${a.html}</p></div>`).join("");
     const recent=[...sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt).slice(0,4);
     $("recent-list").innerHTML=recent.length?recent.map(s=>`<div class="recent-row"><span class="subject-icon">${SUBJECT_ICONS[s.subject]||"✦"}</span><div class="recent-main"><strong>${escapeHTML(s.subject)}${s.notes?` · ${escapeHTML(s.notes)}`:""}</strong><small>${formatDate(s.date)}</small></div><div class="recent-time">${minutesText(Number(s.minutes))}<small>★ ${s.confidence}/5</small></div></div>`).join(""):`<div class="empty-inline">No study sessions yet. Add your first session to get started.</div>`;
     renderChart();
@@ -228,5 +220,8 @@
     $("save-timer-session").addEventListener("click",saveTimerSession);
     renderAll();renderHistory();renderGoals();updateTimerDisplay();
   }
+  window.addEventListener("studysprint:sync-error", () => {
+    showToast("Cloud sync failed. Check your connection and try again.");
+  });
   init();
 })();

@@ -1,81 +1,137 @@
-# StudySprint — Smart Study Planner
+# StudySprint 2.0 — Cloud Study Planner
 
-StudySprint is a responsive, browser-based study planner that helps students record study sessions, understand which subjects need more attention, and work towards a weekly study-hours goal.
+StudySprint is a responsive study planner with account sign-in and cloud-synchronised study records.
 
-## Features
+## Included features
 
-### Six required features
-1. **Add an entry:** Record the date, subject, minutes studied, confidence (1–5), and optional topic notes. Required fields, future dates, impossible dates, invalid confidence ratings, and invalid minute values are rejected.
-2. **Saved history:** Study records are saved in the browser with `localStorage`. They remain after refresh or reopening the same browser on the same device.
-3. **Edit and delete:** Correct or remove a session. Dashboard totals, charts, progress and alerts recalculate immediately.
-4. **Filter and search:** Search subject/topic, filter by subject, and choose a date range.
-5. **Goal and dashboard:** Set a weekly study-hours target. See the rolling last-7-days total, subject chart, weakest-confidence subject, and goal progress.
-6. **Smart alerts:** Get a revision reminder when a recorded subject has not been studied for 3 or more days, plus a live calculation of remaining weekly goal time.
+- Supabase email/password registration and sign-in.
+- Google sign-in (after Google OAuth is configured in Supabase).
+- Username chosen at registration and stored as profile metadata.
+- Password reset by email.
+- Private per-user study sessions and settings using Supabase Row Level Security.
+- Cloud sync when a user saves, edits or deletes a session; the same account loads its saved records on another device.
+- One-time migration of the previous browser-only StudySprint records when the first account signs in on that browser.
+- Existing dashboard, study history, filters, weekly goals, subject chart, confidence insights, streak, focus timer, Study Coach, exam countdown, themes and responsive aurora/glass design.
+- Smart Alerts removed.
 
-### Extra features
-- Dark and light themes (saved on the device).
-- Animated CSS aurora background and glassmorphism panels.
-- Responsive layout for Android phones, tablets, Windows and macOS browsers.
-- Focus timer with optional 25-minute session logging.
-- Study streak, confidence insights and a local rule-based study coach.
-- Exam countdown.
+## Important login detail
 
-## Run locally
+Supabase's built-in password sign-in uses **email + password**. The username entered during registration is saved as the account's display username, but this starter does not implement username-only sign-in. Do not label the sign-in field "username or email" unless a separate secure username-lookup service is added.
 
-No install or build step is required.
+## Project files
 
-1. Download or clone this repository.
-2. Open `index.html` in a modern browser.
+- `index.html`, `styles.css`, `app.js` — original app with the login gate and cloud persistence.
+- `auth.js` — Supabase sign-up, sign-in, Google OAuth, password reset and cloud bootstrap.
+- `supabase-config.js` — your public Supabase project URL and publishable/anon key.
+- `supabase-config.example.js` — configuration template.
+- `supabase-setup.sql` — database tables, profile trigger and Row Level Security policies.
+- `manifest.json`, `favicon.svg` — app metadata and icon.
 
-For best results, run a simple local web server (optional). With Python installed, open a terminal in this folder and run:
+## 1. Create the Supabase project
+
+Create a project at https://supabase.com/dashboard.
+
+In **Project Settings → API** (or the API Keys page), copy:
+- Project URL
+- Publishable key (or legacy anon/public key)
+
+Open `supabase-config.js` and replace the placeholders:
+
+```js
+window.STUDYSPRINT_SUPABASE = {
+  url: "https://YOUR-PROJECT-REF.supabase.co",
+  anonKey: "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
+};
+```
+
+The publishable/anon key is intended for browser use when Row Level Security is correctly configured. **Never use a `service_role` or secret key in this website.**
+
+## 2. Create the database and security policies
+
+In Supabase:
+1. Open **SQL Editor**.
+2. Choose **New query**.
+3. Copy the entire contents of `supabase-setup.sql`.
+4. Run the query.
+5. Confirm that `study_sessions`, `user_settings` and `profiles` tables exist.
+
+The SQL enables Row Level Security. The policies scope each operation to `auth.uid() = user_id`. Do not disable RLS.
+
+## 3. Enable email authentication
+
+In Supabase:
+1. Open **Authentication → Sign In / Providers**.
+2. Enable **Email**.
+3. For a public launch, keep email confirmation enabled.
+4. Under **Authentication → URL Configuration**, set the Site URL to your deployed Vercel URL.
+5. Add the local development URL and production URL to the Redirect URLs allow-list, for example:
+   - `http://localhost:8000/**`
+   - `https://YOUR-PROJECT.vercel.app/**`
+
+## 4. Enable Google sign-in
+
+1. Open Google Cloud Console: https://console.cloud.google.com/.
+2. Create/select a Google Cloud project.
+3. Configure the OAuth consent screen.
+4. Create an OAuth Client ID for a Web application.
+5. In Supabase **Authentication → Providers → Google**, copy the callback URL shown by Supabase.
+6. Add your website origin to Google's authorised JavaScript origins.
+7. Add the Supabase callback URL to Google's authorised redirect URIs.
+8. Paste the Google Client ID and Client Secret into the Supabase Google provider settings and enable the provider.
+9. Add your Vercel URL to Supabase's redirect URL allow-list.
+
+Never commit the Google Client Secret to GitHub. It belongs only in Supabase's provider configuration.
+
+## 5. Test locally
+
+Use Python's simple static server (no Flask backend is needed):
 
 ```bash
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
+Open `http://localhost:8000`.
 
-## Publish free with GitHub Pages
+Before testing, configure `supabase-config.js` and complete the Supabase SQL/provider setup. Test:
+- Create an account and confirm the email.
+- Sign in and sign out.
+- Add, edit and delete a study session.
+- Change the weekly goal and exam date.
+- Refresh the page and confirm the data remains.
+- Sign in to the same account in a second browser/device and verify the records load.
+- Create a second account and verify it cannot see the first account's data.
+- Test Google login after OAuth setup.
 
-1. Create a **public** GitHub repository named `studysprint`.
-2. Upload `index.html`, `styles.css`, `app.js`, `favicon.svg`, `manifest.json`, and this README.
-3. Open the repository's **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select the `main` branch and `/ (root)`, then save.
-6. Wait for GitHub Pages to publish. Your public URL will look like `https://YOUR-USERNAME.github.io/studysprint/`.
-7. Open that URL in a private/incognito window and test adding, editing, deleting, filtering, theme switching, and refreshing.
+## 6. Deploy on Vercel from GitHub
 
-The app has no account, backend, API key, or database. Each visitor's data is stored locally in their own browser. Clearing browser site data or switching devices/browsers will not transfer that data.
+1. Push the complete project folder to your GitHub repository.
+2. Open https://vercel.com/ and sign in with GitHub.
+3. Select **Add New → Project**.
+4. Import the StudySprint repository.
+5. Framework preset: **Other**.
+6. Build command: leave blank.
+7. Output directory: leave blank (the project root contains `index.html`).
+8. Click **Deploy**.
+9. Copy the Vercel URL and add it to Supabase **Authentication → URL Configuration** and Google OAuth authorised origins/redirect settings as appropriate.
+10. Redeploy after any code or configuration changes.
 
-## Tools and libraries used
+Vercel hosts the static files; Supabase provides authentication and the database. No Render server is required.
 
-Disclose these in the project submission:
-- **ChatGPT (GPT-6):** AI-assisted planning, code generation and documentation.
-- **HTML5:** page structure.
-- **CSS3:** responsive styling, glassmorphism, animated aurora background and reduced-motion support.
-- **Vanilla JavaScript (ES6+):** validation, app logic, local storage, filtering, timer and dashboard calculations.
-- **Chart.js 4.4.7:** subject-time doughnut chart, loaded from jsDelivr CDN.
-- **Google Fonts (DM Sans and Space Grotesk):** typography, loaded from Google Fonts.
-- **Browser LocalStorage API:** local persistence; no server-side storage.
-- **GitHub Pages:** suggested free static hosting platform.
+## Data behaviour and limitations
 
-## Notes for judges
+- Full study entries and settings are stored in Supabase and scoped to the signed-in account by RLS.
+- Supabase Auth maintains the browser session; a user usually remains signed in on that browser until signing out, clearing site data or the session needs renewal.
+- On another device, signing in to the same account loads that account's cloud data.
+- Changes are uploaded when saved. This starter fetches the latest cloud state on login/page load; it does not yet implement live real-time updates between two browser tabs that are already open simultaneously. Refresh/reopen the other device to fetch the latest saved records.
+- The first login on a browser can migrate old local StudySprint sessions if the browser cache has not already been associated with another account. Local records are not automatically merged into an account that already has cloud records.
+- The browser keeps a local working copy for the existing dashboard code. Do not use shared/public devices for sensitive notes; always log out.
+- Supabase Free plan limits and inactivity/pause policies can change. Check the current plan terms before a public launch.
+- This is a starter implementation and must be tested in your own Supabase project before public use. No software can be guaranteed fault-free.
 
-- “This week” is implemented exactly as the last 7 calendar days, including today and the 6 preceding days.
-- The weakest subject is calculated using the lowest average recorded confidence per subject, across all saved sessions.
-- A subject revision alert appears when its most recent recorded session is at least 3 calendar days old.
-- The weekly target alert is based on the total study minutes in the last 7 calendar days.
-- Sample data is not preloaded. Judges can add fictional records themselves.
-- Chart.js and Google Fonts need an internet connection to load. The rest of the app and saved records run in the browser.
+## Username note
 
-## Screenshots
+A username is collected at sign-up and stored in the user's metadata/profile. Supabase's standard password login is email/password. Username-only login requires a separate carefully secured lookup/authentication flow and is not included here.
 
-Add screenshots of your running app here before submitting. Suggested captures:
-- `screenshots/dashboard-dark.png`
-- `screenshots/dashboard-light.png`
-- `screenshots/mobile-dashboard.png`
-- `screenshots/study-history.png`
+## Tech stack
 
-## License
-
-You may use and adapt this project for your educational submission. Check the competition's official rules before submitting.
+HTML5, CSS3, vanilla JavaScript, Supabase JS v2, Supabase Auth, PostgreSQL with Row Level Security, Chart.js, Google Fonts, GitHub and Vercel.

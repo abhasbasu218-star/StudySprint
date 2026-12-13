@@ -9,6 +9,10 @@
   let sessions = loadSessions();
   let settings = loadSettings();
   let chart = null;
+  let trendChart = null;
+  let qrScanner = null;
+  let lastScan = "";
+  let reminderTimeout = null;
   let deleteTarget = null;
   let toastTimer = null;
   let timerInterval = null;
@@ -35,14 +39,8 @@
         theme: s.theme === "light" ? "light" : "dark", examName: s.examName || "", examDate: s.examDate || ""};
     } catch { return {goal:10,theme:"dark",examName:"",examDate:""}; }
   }
-  function saveSessions() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-    if (window.StudySprintCloud) window.StudySprintCloud.syncSessions(sessions);
-  }
-  function saveSettings() {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    if (window.StudySprintCloud) window.StudySprintCloud.syncSettings(settings);
-  }
+  function saveSessions() { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); window.StudySprintCloud?.syncSessions?.(sessions); }
+  function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); window.StudySprintCloud?.syncSettings?.(settings); }
   function localDate(d = new Date()) {
     const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");
     return `${y}-${m}-${day}`;
@@ -64,14 +62,14 @@
     $("theme-toggle").textContent=settings.theme==="dark"?"☼":"☾";
     $("theme-toggle").setAttribute("aria-label",settings.theme==="dark"?"Switch to light theme":"Switch to dark theme");
     const meta=document.querySelector('meta[name="theme-color"]'); if(meta)meta.content=settings.theme==="dark"?"#090d25":"#edf1ff";
-    if(chart) renderChart();
+    if(chart) renderChart(); if(trendChart) renderTrendChart();
   }
   function navigate(view) {
     document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));
     document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     const titles={dashboard:["Good to see you, learner ✦","Here’s how your learning is progressing."],add:["Make today count","Log a focused session and keep moving forward."],history:["Your study history","Every session is a step in your learning journey."],goals:["Goals & insights","Small improvements add up to meaningful progress."],timer:["Time to focus","One task. One session. No distractions."]};
     $("page-title").textContent=titles[view][0]; $("page-subtitle").textContent=titles[view][1];
-    if(view==="history") renderHistory(); if(view==="goals") renderGoals();
+    if(view==="history") renderHistory(); if(view==="goals") renderGoals(); if(view==="account") initAccount();
     window.scrollTo({top:0,behavior:"smooth"});
   }
   function subjectStats(list) {
@@ -86,6 +84,21 @@
     while(days.has(localDate(cursor))){count++;cursor.setDate(cursor.getDate()-1);}
     return count;
   }
+  function getAlerts(weekMinutes) {
+    const alerts=[]; const stats=subjectStats(sessions); const today=localDate();
+    const todayMinutes=sessions.filter(s=>s.date===today).reduce((n,s)=>n+Number(s.minutes),0);
+    const streak=getStreak();
+    Object.entries(stats).forEach(([subject,x])=>{const gap=dateDiff(x.last,today);if(gap>=3)alerts.push({type:"warning",icon:"↻",title:`Revise ${subject}`,html:`You have not revisited <strong>${escapeHTML(subject)}</strong> for ${gap} days. Try a short retrieval-practice session.`});});
+    const weak=Object.entries(stats).sort((a,b)=>a[1].average-b[1].average)[0];
+    if(weak&&weak[1].average<3.2)alerts.push({type:"warning",icon:"◎",title:`Build confidence in ${weak[0]}`,html:`Your confidence average is <strong>${weak[1].average.toFixed(1)}/5</strong>. Break the topic into one small revision goal.`});
+    const remaining=Math.max(0,settings.goal*60-weekMinutes);
+    if(remaining>0)alerts.push({type:"warning",icon:"◷",title:"Weekly target nudge",html:`You are <strong>${minutesText(remaining)}</strong> away from your weekly target. Plan a realistic session.`});
+    else alerts.push({type:"good",icon:"✦",title:"Weekly target reached",html:"You have reached your <strong>weekly study target</strong>. Protect your recovery time too."});
+    if(todayMinutes===0)alerts.push({type:"info",icon:"☀",title:"A fresh start",html:"No session logged today yet. Even <strong>15 focused minutes</strong> can build momentum."});
+    else if(todayMinutes>=60)alerts.push({type:"good",icon:"✓",title:"Today's progress",html:`You have logged <strong>${minutesText(todayMinutes)}</strong> today. Nice consistency.`});
+    if(streak>=3)alerts.push({type:"good",icon:"🔥",title:"Streak in motion",html:`You are on a <strong>${streak}-day streak</strong>. Keep the habit sustainable.`});
+    return alerts.slice(0,7);
+  }
   function renderDashboard() {
     const week=sessions.filter(inLast7),total=week.reduce((a,s)=>a+Number(s.minutes),0),stats=subjectStats(week),allStats=subjectStats(sessions);
     $("stat-hours").innerHTML=`${Math.floor(total/60)}<span>h</span> ${total%60}<span>m</span>`;
@@ -99,9 +112,11 @@
     $("goal-bar").style.width=`${percent}%`; $("goal-left").textContent=remaining?`${hoursText(remaining)} hours remaining`:"Goal completed!";
     $("goal-target").textContent=`${settings.goal}h target`;
     $("progress-ring").style.background=`conic-gradient(var(--purple) 0deg,var(--cyan) ${percent*3.6}deg,rgba(150,160,220,.14) ${percent*3.6}deg)`;
+    const alerts=getAlerts(total); $("alert-count").textContent=alerts.length;
+    $("alerts-list").innerHTML=alerts.map(a=>`<div class="alert-item ${a.type}"><span class="alert-symbol">${a.icon}</span><p><strong>${a.title||"Study insight"}</strong><br>${a.html}</p></div>`).join("");
     const recent=[...sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt).slice(0,4);
     $("recent-list").innerHTML=recent.length?recent.map(s=>`<div class="recent-row"><span class="subject-icon">${SUBJECT_ICONS[s.subject]||"✦"}</span><div class="recent-main"><strong>${escapeHTML(s.subject)}${s.notes?` · ${escapeHTML(s.notes)}`:""}</strong><small>${formatDate(s.date)}</small></div><div class="recent-time">${minutesText(Number(s.minutes))}<small>★ ${s.confidence}/5</small></div></div>`).join(""):`<div class="empty-inline">No study sessions yet. Add your first session to get started.</div>`;
-    renderChart();
+    renderChart(); renderTrendChart();
   }
   function renderChart() {
     if(!window.Chart)return;
@@ -114,6 +129,33 @@
     const light=settings.theme==="light";
     chart=new Chart(ctx,{type:"doughnut",data:{labels:entries.map(x=>x[0]),datasets:[{data:entries.map(x=>x[1].minutes),backgroundColor:entries.map((_,i)=>COLORS[i%COLORS.length]),borderColor:light?"rgba(255,255,255,.8)":"rgba(15,20,55,.8)",borderWidth:2,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:"68%",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${minutesText(c.raw)}`}}}}});
   }
+  function renderTrendChart(){
+    const canvas=$("trend-chart");if(!canvas||!window.Chart)return;const labels=[],values=[];
+    for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=localDate(d);labels.push(d.toLocaleDateString(undefined,{weekday:"short"}));values.push(sessions.filter(s=>s.date===key).reduce((n,s)=>n+Number(s.minutes),0));}
+    if(trendChart)trendChart.destroy();const ctx=canvas.getContext("2d");
+    const grad=ctx.createLinearGradient(0,0,0,190);grad.addColorStop(0,"rgba(139,103,255,.35)");grad.addColorStop(1,"rgba(56,201,237,0)");
+    trendChart=new Chart(ctx,{type:"line",data:{labels,datasets:[{label:"Minutes",data:values,borderColor:"#9b72ff",backgroundColor:grad,fill:true,tension:.42,borderWidth:3,pointRadius:3,pointHoverRadius:6,pointBackgroundColor:"#4bd6ee"}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:1100,easing:"easeOutQuart"},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${minutesText(c.raw)}`}}},scales:{x:{grid:{display:false},ticks:{color:getComputedStyle(document.documentElement).getPropertyValue("--muted2")}},y:{beginAtZero:true,grid:{color:"rgba(160,170,220,.12)"},ticks:{color:getComputedStyle(document.documentElement).getPropertyValue("--muted2"),callback:v=>`${v}m`}}}}});
+  }
+  function initReveal(){const nodes=document.querySelectorAll(".panel,.stat-card,.form-card,.section-intro");nodes.forEach(n=>n.classList.add("reveal"));if(!("IntersectionObserver" in window)){nodes.forEach(n=>n.classList.add("is-visible"));return;}const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-visible");io.unobserve(e.target);}}),{threshold:.08});nodes.forEach(n=>io.observe(n));}
+  function safeNotify(title,body){if(Notification.permission==="granted")new Notification(title,{body,icon:"favicon.svg",tag:"studysprint-reminder"});}
+  function setupAlerts(){const enabled=localStorage.getItem("studysprint.alerts.enabled")!=="false";const time=localStorage.getItem("studysprint.alerts.time")||"18:00";const el=$("alerts-enabled");if(el)el.checked=enabled;const tm=$("reminder-time");if(tm)tm.value=time;const ge=$("goal-alerts-enabled");if(ge)ge.checked=localStorage.getItem("studysprint.alerts.goals")!=="false";
+    const btn=$("notification-toggle");if(btn)btn.addEventListener("click",async()=>{if(!("Notification" in window)){showToast("Notifications are not supported in this browser.");return;}const p=await Notification.requestPermission();showToast(p==="granted"?"Notifications enabled on this device.":"Notification permission was not granted.");});
+    $("save-alert-settings")?.addEventListener("click",()=>{localStorage.setItem("studysprint.alerts.enabled",String($("alerts-enabled").checked));localStorage.setItem("studysprint.alerts.time",$("reminder-time").value||"18:00");localStorage.setItem("studysprint.alerts.goals",String($("goal-alerts-enabled").checked));$("alert-settings-message").textContent="Preferences saved on this device.";showToast("Alert preferences saved.");});
+    if(enabled&&("Notification" in window)&&Notification.permission==="granted"){const [h,m]=time.split(":").map(Number);const now=new Date(),next=new Date();next.setHours(h,m,0,0);if(next<=now)next.setDate(next.getDate()+1);const delay=next-now;if(delay<86400000)reminderTimeout=setTimeout(()=>{if(!sessions.some(s=>s.date===localDate()))safeNotify("A little StudySprint nudge","You have not logged a study session today. Try 15 focused minutes.");},delay);}
+  }
+  let accountHandlersReady=false;
+  function initAccount(){const u=window.StudySprintUser||{};const name=u.user_metadata?.username||u.email?.split("@")[0]||"StudySprint learner";if($("profile-name"))$("profile-name").textContent=name;if($("profile-email"))$("profile-email").textContent=u.email||"Signed-in account";if($("profile-avatar"))$("profile-avatar").textContent=name.charAt(0).toUpperCase();if($("profile-provider"))$("profile-provider").textContent=(u.app_metadata?.provider||"email").toUpperCase();
+    if(accountHandlersReady)return;accountHandlersReady=true;
+    $("password-form")?.addEventListener("submit",async e=>{e.preventDefault();const a=$("new-password").value,b=$("confirm-password").value,msg=$("password-message");msg.className="form-message";if(a.length<8){msg.textContent="Use at least 8 characters.";return;}if(a!==b){msg.textContent="The passwords do not match.";return;}const result=await window.StudySprintCloud?.updatePassword?.(a);if(result?.error){msg.textContent=result.error;return;}msg.textContent="Password updated successfully.";msg.classList.add("success");e.target.reset();});
+  }
+  async function initScanner(){const start=$("start-scanner"),stop=$("stop-scanner"),status=$("scanner-status");if(!start)return;
+    function accept(decoded){lastScan=decoded;$("scan-result").textContent=decoded;$("copy-scan").disabled=false;$("open-scan").disabled=!/^https?:\/\//i.test(decoded);status.textContent="QR code scanned successfully.";stopCamera();}
+    async function stopCamera(){try{if(qrScanner){await qrScanner.stop();await qrScanner.clear();qrScanner=null;}}catch{}start.disabled=false;stop.disabled=true;}
+    start.addEventListener("click",async()=>{if(!window.Html5Qrcode){status.textContent="Scanner library did not load. Check your internet connection.";return;}try{start.disabled=true;qrScanner=new Html5Qrcode("qr-reader");await qrScanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},accept,()=>{});stop.disabled=false;status.textContent="Camera active. Point it at a QR code.";}catch(err){start.disabled=false;status.textContent="Could not start camera. Allow camera permission and use HTTPS.";}});
+    stop.addEventListener("click",stopCamera);$("copy-scan").addEventListener("click",()=>{if(lastScan)navigator.clipboard?.writeText(lastScan).then(()=>showToast("Scan result copied."));});$("open-scan").addEventListener("click",()=>{if(/^https?:\/\//i.test(lastScan))window.open(lastScan,"_blank","noopener,noreferrer");});
+    $("qr-file").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{if(!qrScanner)qrScanner=new Html5Qrcode("qr-reader");const decoded=await qrScanner.scanFile(f,true);accept(decoded);}catch{status.textContent="No readable QR code found in that image.";}e.target.value="";});
+  }
+  function initAndroidQr(){const host=$("install-qr");if(!host||!window.QRCode)return;const url=window.STUDYSPRINT_ANDROID_APK_URL||"";if(!url){host.innerHTML="<span>QR</span>";return;}host.innerHTML="";new QRCode(host,{text:url,width:95,height:95,colorDark:"#111827",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});$("install-qr-caption").textContent="Scan to download the Android APK.";$("android-download-state").textContent="Android installer link is ready.";}
   function updateSubjectFilter() {
     const select=$("filter-subject"),current=select.value,subjects=[...new Set(sessions.map(s=>s.subject))].sort();
     select.innerHTML='<option value="">All subjects</option>'+subjects.map(s=>`<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
@@ -203,6 +245,7 @@
     applyTheme();$("today-label").textContent=new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
     $("study-date").value=localDate();
     document.querySelectorAll(".nav-link").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
+    $("account-chip")?.addEventListener("click",()=>navigate("account"));
     document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.go)));
     $("theme-toggle").addEventListener("click",()=>{settings.theme=settings.theme==="dark"?"light":"dark";saveSettings();applyTheme();});
     $("session-form").addEventListener("submit",saveSession);$("cancel-edit").addEventListener("click",resetForm);
@@ -218,10 +261,7 @@
     $("timer-start").addEventListener("click",startTimer);$("timer-reset").addEventListener("click",()=>{stopTimer();timerRemaining=timerDuration;$("timer-status").textContent="READY TO FOCUS";updateTimerDisplay();});
     $("skip-save").addEventListener("click",()=>{$("finish-modal").hidden=true;showToast("Great work. Remember to take a break!");});
     $("save-timer-session").addEventListener("click",saveTimerSession);
-    renderAll();renderHistory();renderGoals();updateTimerDisplay();
+    renderAll();renderHistory();renderGoals();updateTimerDisplay();initReveal();setupAlerts();initAccount();initScanner();initAndroidQr();
   }
-  window.addEventListener("studysprint:sync-error", () => {
-    showToast("Cloud sync failed. Check your connection and try again.");
-  });
   init();
 })();

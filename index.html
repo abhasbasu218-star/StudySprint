@@ -1,19 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta name="google-site-verification" content="lHaq7KhawXBFOofiDHgH6OzV6z2nwuFdD_DrNJ1EbTc" />
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090d25">
   <meta name="description" content="StudySprint — your personal study planner, progress tracker and revision companion.">
-  <title>StudySprint — Plan. Study. Achieve.</title>
-  <link rel="icon" href="/favicon.png" type="image/png">
+  <title>StudySprint 2.0 — Learn with momentum</title>
+  <meta name="description" content="A beautiful personal study planner with smart insights, focus tools and progress analytics.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
   <div class="aurora aurora-one" aria-hidden="true"></div>
@@ -23,28 +27,15 @@
 
 
   <section class="auth-screen" id="auth-screen">
-    <div class="auth-card glass">
-      <a class="brand auth-brand" href="#" aria-label="StudySprint home">
-        <span class="brand-mark">✦</span><span>Study<span class="gradient-text">Sprint</span></span>
-      </a>
-      <div class="eyebrow">YOUR PERSONAL STUDY SPACE</div>
-      <h1 id="auth-heading">Welcome back!</h1>
-      <p class="auth-subtitle" id="auth-subtitle">Sign in to continue your learning journey.</p>
-      <form id="auth-form">
-        <label class="field" id="username-field" hidden><span>Username</span><input id="auth-username" type="text" minlength="3" maxlength="24" autocomplete="username" placeholder="Choose a username"></label>
-        <label class="field"><span>Email address</span><input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-        <label class="field"><span>Password</span><input id="auth-password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label>
-        <button class="text-button forgot-link" id="forgot-password" type="button">Forgot password?</button>
-        <button class="primary-button auth-submit" id="auth-submit" type="submit">Sign in ↗</button>
-        <div class="form-message" id="auth-message" role="status" aria-live="polite"></div>
-      </form>
-      <div class="auth-divider"><span>OR</span></div>
-      <button class="secondary-button google-button" id="google-signin" type="button"><span class="google-g">G</span> Continue with Google</button>
-      <p class="auth-switch" id="auth-switch">New to StudySprint? <button type="button" id="toggle-auth">Create an account</button></p>
-      <p class="auth-legal">Your study records are private to your account.</p>
-    </div>
+    <div class="auth-orbit orbit-a"></div><div class="auth-orbit orbit-b"></div><div class="auth-orbit orbit-c"></div>
+    <div class="auth-brand"><span class="brand-mark">✦</span> Study<span class="gradient-text">Sprint</span><span class="version-pill">2.0</span></div>
+    <div class="auth-layout">
+      <div class="auth-story"><div class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h1>Make every<br><span class="gradient-text">minute matter.</span></h1><p>A calmer, smarter space to plan your study sessions, understand your progress and build lasting consistency.</p><div class="auth-points"><span>✦ Personal study insights</span><span>◷ Focus tools that flow</span><span>⌁ Progress across devices</span></div></div>
+      <div class="auth-card glass"><div class="auth-card-glow"></div><div class="eyebrow">YOUR PERSONAL STUDY SPACE</div><h2 id="auth-heading">Welcome back</h2><p id="auth-subtitle">Sign in to pick up where you left off.</p>
+        <form id="auth-form"><label class="field" id="username-field" hidden><span>Username</span><input id="auth-username" type="text" maxlength="24" placeholder="Your username"></label><label class="field"><span>Email address</span><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label class="field"><span>Password</span><input id="auth-password" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" required></label><button class="primary-button auth-submit" id="auth-submit" type="submit">Sign in ↗</button></form>
+        <button class="google-button" id="google-signin" type="button"><span>G</span> Continue with Google</button><button class="text-button forgot-link" id="forgot-password" type="button">Forgot password?</button><div class="auth-switch" id="auth-switch">New to StudySprint? <button type="button" id="toggle-auth">Create an account</button></div><div class="form-message" id="auth-message" role="status"></div><small class="auth-privacy">Your account is secured by Supabase Authentication.</small></div>
+    </div><div class="auth-bottom">STUDY WITH INTENTION · GROW WITH CONFIDENCE</div>
   </section>
-
   <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar glass">
       <a class="brand" href="#dashboard" aria-label="StudySprint dashboard">
@@ -58,6 +49,9 @@
         <button class="nav-link" data-view="history"><span>☷</span>Study history</button>
         <button class="nav-link" data-view="goals"><span>◎</span>Goals & insights</button>
         <button class="nav-link" data-view="timer"><span>◷</span>Focus timer</button>
+        <button class="nav-link" data-view="account"><span>♙</span>My account</button>
+        <button class="nav-link" data-view="scanner"><span>⌗</span>QR scanner</button>
+        <button class="nav-link" data-view="android"><span>▣</span>Get the app</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="mini-quote glass-inner">
@@ -76,7 +70,7 @@
           <h1 id="page-title">Good to see you, learner <span class="wave">✦</span></h1>
           <p class="subheading" id="page-subtitle">Here’s how your learning is progressing.</p>
         </div>
-        <div class="top-actions"><span class="account-chip" id="account-chip"></span><button class="secondary-button compact" id="logout-button" type="button">Log out</button>
+        <div class="top-actions"><button class="icon-button glass" id="notification-toggle" title="Enable notifications" aria-label="Enable notifications">♧</button><button class="account-chip glass" id="account-chip" data-view="account">My account</button>
           <div class="today-pill glass"><span>◷</span><span id="today-label"></span></div>
           <button class="icon-button glass" id="theme-toggle" aria-label="Switch theme" title="Switch dark/light theme">☼</button>
         </div>
@@ -132,6 +126,13 @@
             </div>
             <div class="chart-wrap"><canvas id="subject-chart" role="img" aria-label="Doughnut chart showing study time by subject"></canvas><div class="chart-empty" id="chart-empty">Log a session to see your subject breakdown.</div></div>
             <div class="chart-legend" id="chart-legend"></div>
+          </article>
+
+
+          <article class="panel glass trend-panel"><div class="panel-heading"><div><div class="eyebrow">YOUR MOMENTUM</div><h2>Study rhythm</h2></div><span class="small-chip">7 days</span></div><div class="trend-chart-wrap"><canvas id="trend-chart" aria-label="Study minutes over the last seven days"></canvas></div></article>
+          <article class="panel glass alerts-panel">
+            <div class="panel-heading"><div><div class="eyebrow">A LITTLE NUDGE</div><h2>Smart alerts</h2></div><span class="alert-count" id="alert-count">0</span></div>
+            <div id="alerts-list" class="alerts-list"></div>
           </article>
 
           <article class="panel glass recent-panel">
@@ -221,7 +222,23 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span>✦ StudySprint</span><span>Your time. Your progress. Your success.</span><span>Your study data syncs securely to your account.</span></footer>
+
+      <section class="view" id="view-account">
+        <div class="section-intro"><div class="eyebrow">YOUR SPACE, YOUR SETTINGS</div><h2>My account</h2><p>Manage your profile, security and notification preferences.</p></div>
+        <div class="account-grid"><article class="panel glass"><div class="eyebrow">PROFILE</div><div class="profile-avatar" id="profile-avatar">S</div><h2 id="profile-name">StudySprint learner</h2><p id="profile-email" class="muted-copy">Signed-in account</p><div class="account-detail"><span>Account provider</span><strong id="profile-provider">Supabase Auth</strong></div><button class="secondary-button" id="logout-button" type="button">Sign out</button></article>
+        <article class="panel glass"><div class="eyebrow">ACCOUNT SECURITY</div><h2>Change password</h2><p class="muted-copy">Choose a strong password you do not use elsewhere.</p><form id="password-form" class="settings-form"><label class="field"><span>New password</span><input id="new-password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label><label class="field"><span>Confirm new password</span><input id="confirm-password" type="password" minlength="8" autocomplete="new-password" required placeholder="Enter it again"></label><button class="primary-button" type="submit">Update password ↗</button><div id="password-message" class="form-message" role="status"></div></form></article>
+        <article class="panel glass"><div class="eyebrow">SMART NOTIFICATIONS</div><h2>Stay in your rhythm</h2><p class="muted-copy">Choose whether StudySprint can show reminders while you use this device.</p><label class="toggle-row"><span><strong>Study reminders</strong><small>Daily nudge when you have not logged a session.</small></span><input type="checkbox" id="alerts-enabled" checked></label><label class="field"><span>Preferred reminder time</span><input type="time" id="reminder-time" value="18:00"></label><label class="toggle-row"><span><strong>Weekly goal nudges</strong><small>Remind me when I am behind my target.</small></span><input type="checkbox" id="goal-alerts-enabled" checked></label><button class="secondary-button" id="save-alert-settings" type="button">Save alert preferences</button><div class="form-message" id="alert-settings-message" role="status"></div><p class="fine-print">Browser reminders work while this app is active. Reliable background push requires a configured push service and server scheduler.</p></article></div>
+      </section>
+      <section class="view" id="view-scanner">
+        <div class="section-intro"><div class="eyebrow">SCAN & GO</div><h2>QR code scanner</h2><p>Scan a QR code using your device camera or choose an image.</p></div>
+        <div class="scanner-layout"><article class="panel glass scanner-panel"><div id="qr-reader" class="qr-reader"></div><div class="scanner-actions"><button class="primary-button" id="start-scanner" type="button">Start camera scanner</button><button class="secondary-button" id="stop-scanner" type="button" disabled>Stop camera</button></div><label class="secondary-button file-pick">Scan from image<input type="file" id="qr-file" accept="image/*"></label><div id="scanner-status" class="form-message" role="status">Camera permission will be requested when you start scanning.</div></article><article class="panel glass"><div class="eyebrow">SCAN RESULT</div><h2>What you scanned</h2><div id="scan-result" class="scan-result">Your QR result will appear here.</div><button class="secondary-button" id="copy-scan" type="button" disabled>Copy result</button><button class="text-button" id="open-scan" type="button" disabled>Open scanned link ↗</button><p class="fine-print">Only open links from sources you trust. The scanner does not automatically navigate to scanned websites.</p></article></div>
+      </section>
+      <section class="view" id="view-android">
+        <div class="section-intro"><div class="eyebrow">YOUR STUDY SPACE, ON THE GO</div><h2>StudySprint for Android</h2><p>Take your learning rhythm with you wherever you go.</p></div>
+        <div class="android-hero panel glass"><div class="android-copy"><span class="small-chip">ANDROID EXPERIENCE</span><h2>Big goals.<br><span class="gradient-text">Small daily wins.</span></h2><p>Keep your sessions, goals and focus tools close at hand with the StudySprint Android app.</p><ul><li>Quick study logging</li><li>Focused timer and progress</li><li>Synced account and study history</li></ul><div class="download-state" id="android-download-state">Android build is being prepared. The install QR will activate when a public APK link is added.</div></div><div class="phone-stage"><div class="phone-mockup"><div class="phone-camera"></div><div class="phone-screen"><div class="phone-greeting">Good evening ✦</div><strong>StudySprint</strong><div class="phone-stat">TODAY'S FOCUS <b>2h 35m</b></div><div class="phone-mini-chart"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="phone-card">WEEKLY GOAL <b>72%</b><span></span></div><div class="phone-tabs">⌂　◷　▤　♙</div></div></div><div class="phone-glow"></div></div><div class="install-qr-card glass-inner"><div id="install-qr"><span>QR</span></div><strong>Scan to install</strong><small id="install-qr-caption">APK link will be added after Android build.</small></div></div></div>
+        <div class="android-footnote">The QR code will be generated from your actual hosted APK URL. Do not scan a placeholder as an installer.</div>
+      </section>
+      <footer class="app-footer"><span>✦ StudySprint</span><span>Your time. Your progress. Your success.</span><span>Data stays in this browser.</span></footer>
     </main>
   </div>
 
@@ -238,8 +255,8 @@
       <div class="modal-actions"><button class="secondary-button" id="skip-save">Not now</button><button class="primary-button" id="save-timer-session">Save session</button></div>
     </div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
   <script src="auth.js"></script>
+
+  <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
 </body>
 </html>

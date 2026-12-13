@@ -20,6 +20,7 @@
     app.hidden = false;
     const label = user.user_metadata?.username || user.email || "My account";
     $("account-chip").textContent = label;
+    window.StudySprintUser = user;
     $("logout-button").addEventListener("click", async () => {
       $("logout-button").disabled = true;
       const { error } = await client.auth.signOut();
@@ -93,6 +94,7 @@
   }
   function installCloudBridge(user) {
     window.StudySprintCloud = {
+      async updatePassword(password) { const { error } = await client.auth.updateUser({ password }); return { error: error?.message || null }; },
       userId: user.id,
       async syncSessions(sessions) {
         const rows = sessions.map(s => ({

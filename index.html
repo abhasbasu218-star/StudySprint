@@ -1,263 +1,1130 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="google-site-verification" content="lHaq7KhawXBFOofiDHgH6OzV6z2nwuFdD_DrNJ1EbTc" />
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090d25">
-  <meta name="description" content="StudySprint — your personal study planner, progress tracker and revision companion.">
-  <title>StudySprint 2.0 — Learn with momentum</title>
-  <meta name="description" content="A beautiful personal study planner with smart insights, focus tools and progress analytics.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b18">
+  <meta name="description" content="StudySprint - Your intelligent personal study companion.">
+  <title>StudySprint 2.0 — Your Personal Study Space</title>
+
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
+
 <body>
-  <div class="aurora aurora-one" aria-hidden="true"></div>
-  <div class="aurora aurora-two" aria-hidden="true"></div>
-  <div class="aurora aurora-three" aria-hidden="true"></div>
-  <div class="starfield" aria-hidden="true"></div>
 
+  <!-- AURORA BACKGROUND -->
+  <div class="aurora-background" aria-hidden="true">
+    <div class="aurora-orb orb-one"></div>
+    <div class="aurora-orb orb-two"></div>
+    <div class="aurora-orb orb-three"></div>
+    <div class="aurora-noise"></div>
+  </div>
 
-  <section class="auth-screen" id="auth-screen">
-    <div class="auth-orbit orbit-a"></div><div class="auth-orbit orbit-b"></div><div class="auth-orbit orbit-c"></div>
-    <div class="auth-brand"><span class="brand-mark">✦</span> Study<span class="gradient-text">Sprint</span><span class="version-pill">2.0</span></div>
-    <div class="auth-layout">
-      <div class="auth-story"><div class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h1>Make every<br><span class="gradient-text">minute matter.</span></h1><p>A calmer, smarter space to plan your study sessions, understand your progress and build lasting consistency.</p><div class="auth-points"><span>✦ Personal study insights</span><span>◷ Focus tools that flow</span><span>⌁ Progress across devices</span></div></div>
-      <div class="auth-card glass"><div class="auth-card-glow"></div><div class="eyebrow">YOUR PERSONAL STUDY SPACE</div><h2 id="auth-heading">Welcome back</h2><p id="auth-subtitle">Sign in to pick up where you left off.</p>
-        <form id="auth-form"><label class="field" id="username-field" hidden><span>Username</span><input id="auth-username" type="text" maxlength="24" placeholder="Your username"></label><label class="field"><span>Email address</span><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label class="field"><span>Password</span><input id="auth-password" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" required></label><button class="primary-button auth-submit" id="auth-submit" type="submit">Sign in ↗</button></form>
-        <button class="google-button" id="google-signin" type="button"><span>G</span> Continue with Google</button><button class="text-button forgot-link" id="forgot-password" type="button">Forgot password?</button><div class="auth-switch" id="auth-switch">New to StudySprint? <button type="button" id="toggle-auth">Create an account</button></div><div class="form-message" id="auth-message" role="status"></div><small class="auth-privacy">Your account is secured by Supabase Authentication.</small></div>
-    </div><div class="auth-bottom">STUDY WITH INTENTION · GROW WITH CONFIDENCE</div>
-  </section>
-  <div class="app-shell" id="app-shell" hidden>
-    <aside class="sidebar glass">
-      <a class="brand" href="#dashboard" aria-label="StudySprint dashboard">
-        <span class="brand-mark">✦</span>
-        <span>Study<span class="gradient-text">Sprint</span></span>
-      </a>
-      <div class="sidebar-caption">WORKSPACE</div>
-      <nav class="side-nav" aria-label="Main navigation">
-        <button class="nav-link active" data-view="dashboard"><span>▦</span>Dashboard</button>
-        <button class="nav-link" data-view="add"><span>＋</span>Add session</button>
-        <button class="nav-link" data-view="history"><span>☷</span>Study history</button>
-        <button class="nav-link" data-view="goals"><span>◎</span>Goals & insights</button>
-        <button class="nav-link" data-view="timer"><span>◷</span>Focus timer</button>
-        <button class="nav-link" data-view="account"><span>♙</span>My account</button>
-        <button class="nav-link" data-view="scanner"><span>⌗</span>QR scanner</button>
-        <button class="nav-link" data-view="android"><span>▣</span>Get the app</button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="mini-quote glass-inner">
-          <span class="quote-spark">✧</span>
-          <p>Small steps every day lead to big results.</p>
-          <small>KEEP YOUR MOMENTUM</small>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- =====================================
+       AUTHENTICATION
+  ====================================== -->
+
+  <main id="auth-screen" class="auth-screen">
+
+    <div class="auth-brand">
+      <div class="brand-symbol">S</div>
+      <span>StudySprint<span class="brand-version">2.0</span></span>
+    </div>
+
+    <div class="auth-decoration decoration-one"></div>
+    <div class="auth-decoration decoration-two"></div>
+
+    <section class="auth-layout">
+
+      <div class="auth-intro">
+        <span class="eyebrow">YOUR PERSONAL STUDY SPACE</span>
+
+        <h1>
+          Make every
+          <span class="gradient-text">minute count.</span>
+        </h1>
+
+        <p>
+          Plan smarter, stay focused and understand your learning
+          progress with your personal intelligent study companion.
+        </p>
+
+        <div class="auth-feature-list">
+          <div><span>✦</span> Smart study insights</div>
+          <div><span>✦</span> Beautiful productivity analytics</div>
+          <div><span>✦</span> Focus sessions that work</div>
         </div>
-        <div class="storage-note"><span class="status-dot"></span> Saved on this device</div>
+
+        <div class="auth-floating-card">
+          <span class="floating-icon">✧</span>
+          <div>
+            <strong>Your next achievement starts here.</strong>
+            <small>Stay consistent. Keep progressing.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-card glass-panel">
+
+        <div class="auth-card-heading">
+          <div class="auth-card-logo">S</div>
+          <h2 id="auth-title">Welcome back!</h2>
+          <p id="auth-subtitle">Sign in to continue your learning journey.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="signin-tab">
+            Sign in
+          </button>
+          <button type="button" class="auth-tab" id="signup-tab">
+            Create account
+          </button>
+        </div>
+
+        <form id="auth-form">
+
+          <div class="form-group" id="name-field" hidden>
+            <label for="auth-name">Your name</label>
+            <input id="auth-name" type="text" placeholder="Enter your name" autocomplete="name">
+          </div>
+
+          <div class="form-group">
+            <label for="auth-email">Email address</label>
+            <input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+
+          <div class="form-group">
+            <label for="auth-password">Password</label>
+            <div class="password-wrapper">
+              <input id="auth-password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+              <button type="button" class="password-toggle" data-password-target="auth-password" aria-label="Show password">◉</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="confirm-password-field" hidden>
+            <label for="auth-confirm-password">Confirm password</label>
+            <input id="auth-confirm-password" type="password" placeholder="Confirm your password" autocomplete="new-password">
+          </div>
+
+          <div class="auth-options">
+            <label class="checkbox-label" id="remember-option">
+              <input type="checkbox" id="remember-me" checked>
+              <span>Keep me signed in</span>
+            </label>
+
+            <button type="button" class="text-button" id="forgot-password">
+              Forgot password?
+            </button>
+          </div>
+
+          <button type="submit" class="primary-button auth-submit" id="auth-submit">
+            <span id="auth-submit-text">Sign in</span>
+            <span>↗</span>
+          </button>
+
+        </form>
+
+        <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
+
+        <button type="button" class="google-button" id="google-auth">
+          <svg viewBox="0 0 48 48" width="19" height="19" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.3 0 24 0 14.6 0 6.4 5.4 2.4 13.3l7.8 6.1C12.1 13.6 17.6 9.5 24 9.5z" transform="translate(0 4)"/>
+            <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.4-4.1 7.1-10 7.1-16.8z"/>
+            <path fill="#FBBC05" d="M10.2 28.6c-.6-1.4-.9-3-.9-4.6s.3-3.2.9-4.6l-7.8-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.4 10.7z" transform="translate(0 0)"/>
+            <path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.8l-7.2-5.6c-2 1.4-4.7 2.2-8.3 2.2-6.4 0-11.9-4.1-13.8-9.9l-7.8 6.1C6.4 43.2 14.6 48 24 48z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <p class="auth-legal">
+          By continuing, you agree to our
+          <a href="#" id="terms-link">Terms</a> and
+          <a href="#" id="privacy-link">Privacy Policy</a>.
+        </p>
+
+        <p id="auth-message" class="form-message" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- =====================================
+       MAIN APPLICATION
+  ====================================== -->
+
+  <div id="app-shell" class="app-shell" hidden>
+
+    <aside class="sidebar glass-panel" id="sidebar">
+
+      <div class="sidebar-brand">
+        <div class="brand-symbol">S</div>
+        <div>
+          <strong>StudySprint</strong>
+          <small>YOUR STUDY SPACE</small>
+        </div>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="avatar" id="sidebar-avatar">S</div>
+        <div class="profile-details">
+          <strong id="sidebar-user-name">Student</strong>
+          <small id="sidebar-user-email">student@example.com</small>
+        </div>
+      </div>
+
+      <div class="sidebar-label">WORKSPACE</div>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+
+        <button class="nav-item active" data-page="dashboard">
+          <span>⌂</span> Dashboard
+        </button>
+
+        <button class="nav-item" data-page="sessions">
+          <span>◷</span> Study sessions
+        </button>
+
+        <button class="nav-item" data-page="history">
+          <span>▤</span> Study history
+        </button>
+
+        <button class="nav-item" data-page="analytics">
+          <span>▥</span> Analytics
+        </button>
+
+        <button class="nav-item" data-page="goals">
+          <span>◎</span> Goals & progress
+        </button>
+
+        <button class="nav-item" data-page="timer">
+          <span>◴</span> Focus timer
+        </button>
+
+        <button class="nav-item" data-page="scanner">
+          <span>▦</span> QR scanner
+        </button>
+
+        <button class="nav-item" data-page="alerts">
+          <span>♧</span> Smart alerts
+          <span class="nav-count" id="alert-count">0</span>
+        </button>
+
+        <button class="nav-item" data-page="android">
+          <span>▣</span> Android app
+        </button>
+
+      </nav>
+
+      <div class="sidebar-label">PERSONAL</div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item" data-page="account">
+          <span>♙</span> My account
+        </button>
+
+        <button class="nav-item" data-page="settings">
+          <span>⚙</span> Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-upgrade">
+          <span class="upgrade-sparkle">✦</span>
+          <strong>Keep growing.</strong>
+          <small>Your progress starts with consistency.</small>
+        </div>
+
+        <button type="button" id="signout-button" class="signout-button">
+          ↗ Sign out
+        </button>
       </div>
     </aside>
 
+
+    <!-- MAIN CONTENT AREA -->
+
     <main class="main-content">
+
       <header class="topbar">
-        <div>
-          <div class="eyebrow" id="greeting">YOUR PERSONAL STUDY SPACE</div>
-          <h1 id="page-title">Good to see you, learner <span class="wave">✦</span></h1>
-          <p class="subheading" id="page-subtitle">Here’s how your learning is progressing.</p>
+        <div class="topbar-left">
+          <button type="button" id="sidebar-toggle" class="icon-button" aria-label="Toggle sidebar">☰</button>
+          <div>
+            <span class="topbar-greeting">YOUR PERSONAL STUDY SPACE</span>
+            <strong id="page-heading">Dashboard</strong>
+          </div>
         </div>
-        <div class="top-actions"><button class="icon-button glass" id="notification-toggle" title="Enable notifications" aria-label="Enable notifications">♧</button><button class="account-chip glass" id="account-chip" data-view="account">My account</button>
-          <div class="today-pill glass"><span>◷</span><span id="today-label"></span></div>
-          <button class="icon-button glass" id="theme-toggle" aria-label="Switch theme" title="Switch dark/light theme">☼</button>
+
+        <div class="topbar-actions">
+          <button type="button" class="icon-button notification-button" id="notification-button" aria-label="Notifications">
+            ♧
+            <span class="notification-dot" id="notification-dot"></span>
+          </button>
+          <button type="button" class="topbar-user" data-page="account">
+            <span class="avatar small-avatar" id="topbar-avatar">S</span>
+            <span id="topbar-name">Student</span>
+          </button>
         </div>
       </header>
 
-      <section class="view active" id="view-dashboard">
-        <div class="stats-grid">
-          <article class="stat-card glass accent-violet">
-            <div class="stat-top"><span class="stat-label">Study time · last 7 days</span><span class="stat-icon">◷</span></div>
-            <div class="stat-value" id="stat-hours">0<span>h</span> 0<span>m</span></div>
-            <div class="stat-foot">Across all your subjects</div>
+
+      <!-- DASHBOARD -->
+
+      <section class="page-section active" id="page-dashboard" data-page-section="dashboard">
+
+        <div class="welcome-banner reveal">
+          <div>
+            <span class="eyebrow">LET'S MAKE TODAY COUNT</span>
+            <h1>Welcome back, <span id="welcome-name" class="gradient-text">Student</span>!</h1>
+            <p>Small steps every day create extraordinary results.</p>
+          </div>
+          <div class="welcome-decoration">✦</div>
+        </div>
+
+        <div class="stats-grid reveal">
+
+          <article class="stat-card glass-panel">
+            <div class="stat-icon blue">◷</div>
+            <span>Total study time</span>
+            <strong id="stat-total-time">0h 0m</strong>
+            <small>Your recorded study time</small>
           </article>
-          <article class="stat-card glass accent-cyan">
-            <div class="stat-top"><span class="stat-label">Subjects studied</span><span class="stat-icon">▤</span></div>
-            <div class="stat-value" id="stat-subjects">0</div>
-            <div class="stat-foot">In the last 7 days</div>
+
+          <article class="stat-card glass-panel">
+            <div class="stat-icon purple">▤</div>
+            <span>Study sessions</span>
+            <strong id="stat-sessions">0</strong>
+            <small>Total completed sessions</small>
           </article>
-          <article class="stat-card glass accent-pink">
-            <div class="stat-top"><span class="stat-label">Weakest subject</span><span class="stat-icon">✧</span></div>
-            <div class="stat-value stat-word" id="stat-weakest">Not enough data</div>
-            <div class="stat-foot" id="weakest-foot">Add confidence ratings to see insights</div>
+
+          <article class="stat-card glass-panel">
+            <div class="stat-icon green">✦</div>
+            <span>Current streak</span>
+            <strong id="stat-streak">0 days</strong>
+            <small>Keep your momentum</small>
           </article>
-          <article class="stat-card glass accent-green">
-            <div class="stat-top"><span class="stat-label">Study streak</span><span class="stat-icon">🔥</span></div>
-            <div class="stat-value" id="stat-streak">0 <span>days</span></div>
-            <div class="stat-foot">Consecutive days with study</div>
+
+          <article class="stat-card glass-panel">
+            <div class="stat-icon orange">◎</div>
+            <span>Daily goal</span>
+            <strong id="stat-goal">0%</strong>
+            <small id="stat-goal-caption">Progress towards today's goal</small>
+          </article>
+
+        </div>
+
+        <div class="dashboard-grid">
+
+          <article class="glass-panel content-card reveal">
+            <div class="card-heading">
+              <div>
+                <span class="eyebrow">YOUR ACTIVITY</span>
+                <h2>Study overview</h2>
+              </div>
+              <select id="overview-range" aria-label="Study overview range">
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </div>
+            <div class="chart-container">
+              <canvas id="overview-chart"></canvas>
+            </div>
+          </article>
+
+          <article class="glass-panel content-card reveal">
+            <div class="card-heading">
+              <div>
+                <span class="eyebrow">SUBJECT DISTRIBUTION</span>
+                <h2>Where you focus</h2>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="subject-chart"></canvas>
+            </div>
+          </article>
+
+        </div>
+
+        <div class="dashboard-grid lower-grid">
+
+          <article class="glass-panel content-card reveal">
+            <div class="card-heading">
+              <div>
+                <span class="eyebrow">RECENT ACTIVITY</span>
+                <h2>Latest sessions</h2>
+              </div>
+              <button type="button" class="text-button" data-page="history">View all ↗</button>
+            </div>
+            <div id="recent-sessions" class="recent-sessions">
+              <div class="empty-state">Your study sessions will appear here.</div>
+            </div>
+          </article>
+
+          <article class="glass-panel content-card reveal">
+            <div class="card-heading">
+              <div>
+                <span class="eyebrow">YOUR NEXT STEP</span>
+                <h2>Smart insights</h2>
+              </div>
+              <span class="live-indicator">LIVE</span>
+            </div>
+            <div id="dashboard-insights" class="insights-list">
+              <div class="empty-state">Your study insights will appear here.</div>
+            </div>
+          </article>
+
+        </div>
+
+      </section>
+
+
+      <!-- STUDY SESSIONS -->
+
+      <section class="page-section" id="page-sessions" data-page-section="sessions">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">TRACK YOUR LEARNING</span>
+            <h1>Study sessions</h1>
+            <p>Record what you learn and celebrate your progress.</p>
+          </div>
+        </div>
+
+        <div class="glass-panel content-card reveal">
+          <h2>Add a study session</h2>
+
+          <form id="session-form" class="form-grid">
+
+            <div class="form-group">
+              <label for="session-subject">Subject</label>
+              <input id="session-subject" type="text" placeholder="e.g. Mathematics" required>
+            </div>
+
+            <div class="form-group">
+              <label for="session-date">Study date</label>
+              <input id="session-date" type="date" required>
+            </div>
+
+            <div class="form-group">
+              <label for="session-duration">Duration (minutes)</label>
+              <input id="session-duration" type="number" min="1" max="1440" placeholder="25" required>
+            </div>
+
+            <div class="form-group">
+              <label for="session-confidence">Understanding level</label>
+              <select id="session-confidence">
+                <option value="5">Excellent</option>
+                <option value="4">Good</option>
+                <option value="3">Average</option>
+                <option value="2">Needs revision</option>
+                <option value="1">Difficult</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="session-notes">Notes (optional)</label>
+              <textarea id="session-notes" rows="3" placeholder="What did you learn today?"></textarea>
+            </div>
+
+            <button type="submit" class="primary-button">Save study session ↗</button>
+
+          </form>
+        </div>
+
+      </section>
+
+
+      <!-- HISTORY -->
+
+      <section class="page-section" id="page-history" data-page-section="history">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">YOUR LEARNING JOURNEY</span>
+            <h1>Study history</h1>
+            <p>Explore your previous learning sessions.</p>
+          </div>
+        </div>
+
+        <div class="glass-panel content-card reveal">
+          <div class="filter-row">
+            <input type="search" id="history-search" placeholder="Search subjects...">
+            <select id="history-filter">
+              <option value="all">All sessions</option>
+              <option value="week">This week</option>
+              <option value="month">This month</option>
+            </select>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>Date</th>
+                  <th>Duration</th>
+                  <th>Understanding</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body">
+                <tr><td colspan="5" class="empty-state">No study sessions recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ANALYTICS -->
+
+      <section class="page-section" id="page-analytics" data-page-section="analytics">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">UNDERSTAND YOUR PROGRESS</span>
+            <h1>Study analytics</h1>
+            <p>Discover patterns and improve your learning habits.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid reveal">
+          <article class="stat-card glass-panel">
+            <span>Weekly study time</span>
+            <strong id="analytics-weekly">0h</strong>
+          </article>
+          <article class="stat-card glass-panel">
+            <span>Monthly study time</span>
+            <strong id="analytics-monthly">0h</strong>
+          </article>
+          <article class="stat-card glass-panel">
+            <span>Average daily time</span>
+            <strong id="analytics-average">0m</strong>
+          </article>
+          <article class="stat-card glass-panel">
+            <span>Best subject</span>
+            <strong id="analytics-best">—</strong>
           </article>
         </div>
 
         <div class="dashboard-grid">
-          <article class="panel glass goal-panel">
-            <div class="panel-heading">
-              <div><div class="eyebrow">YOUR WEEKLY TARGET</div><h2>Weekly study goal</h2></div>
-              <button class="text-button" data-go="goals">Edit goal ↗</button>
-            </div>
-            <div class="goal-content">
-              <div class="ring-wrap">
-                <div class="progress-ring" id="progress-ring"><div class="ring-center"><strong id="goal-percent">0%</strong><span>complete</span></div></div>
-              </div>
-              <div class="goal-numbers">
-                <div class="goal-big" id="goal-hours">0.0 <span>/ 10 hrs</span></div>
-                <p>Keep showing up. Every session counts.</p>
-                <div class="progress-track"><div class="progress-fill" id="goal-bar"></div></div>
-                <div class="goal-meta"><span id="goal-left">10 hours remaining</span><span id="goal-target">10h target</span></div>
-              </div>
+          <article class="glass-panel content-card reveal">
+            <h2>Weekly performance</h2>
+            <div class="chart-container">
+              <canvas id="weekly-chart"></canvas>
             </div>
           </article>
 
-          <article class="panel glass chart-panel">
-            <div class="panel-heading">
-              <div><div class="eyebrow">WHERE YOUR TIME GOES</div><h2>Study time by subject</h2></div>
-              <span class="small-chip">Last 7 days</span>
+          <article class="glass-panel content-card reveal">
+            <h2>Subject performance</h2>
+            <div class="chart-container">
+              <canvas id="performance-chart"></canvas>
             </div>
-            <div class="chart-wrap"><canvas id="subject-chart" role="img" aria-label="Doughnut chart showing study time by subject"></canvas><div class="chart-empty" id="chart-empty">Log a session to see your subject breakdown.</div></div>
-            <div class="chart-legend" id="chart-legend"></div>
-          </article>
-
-
-          <article class="panel glass trend-panel"><div class="panel-heading"><div><div class="eyebrow">YOUR MOMENTUM</div><h2>Study rhythm</h2></div><span class="small-chip">7 days</span></div><div class="trend-chart-wrap"><canvas id="trend-chart" aria-label="Study minutes over the last seven days"></canvas></div></article>
-          <article class="panel glass alerts-panel">
-            <div class="panel-heading"><div><div class="eyebrow">A LITTLE NUDGE</div><h2>Smart alerts</h2></div><span class="alert-count" id="alert-count">0</span></div>
-            <div id="alerts-list" class="alerts-list"></div>
-          </article>
-
-          <article class="panel glass recent-panel">
-            <div class="panel-heading"><div><div class="eyebrow">KEEP THE MOMENTUM</div><h2>Recent sessions</h2></div><button class="text-button" data-go="history">View history ↗</button></div>
-            <div id="recent-list" class="recent-list"></div>
           </article>
         </div>
+
       </section>
 
-      <section class="view" id="view-add">
-        <div class="section-intro"><div class="eyebrow">BUILD YOUR CONSISTENCY</div><h2 id="entry-heading">Add a study session</h2><p>Every focused minute moves you forward.</p></div>
-        <div class="form-card glass">
-          <form id="session-form" novalidate>
-            <input type="hidden" id="edit-id">
-            <div class="form-grid">
-              <label class="field"><span>Study date <b>*</b></span><input id="study-date" type="date" required></label>
-              <label class="field"><span>Subject <b>*</b></span>
-                <select id="study-subject" required>
-                  <option value="">Choose a subject</option>
-                  <option>Mathematics</option><option>Science</option><option>English</option><option>Bengali</option><option>History</option><option>Geography</option><option>Computer</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Other</option>
-                </select>
-              </label>
-              <label class="field"><span>Minutes studied <b>*</b></span><input id="study-minutes" type="number" min="1" max="1440" step="1" placeholder="e.g. 45" required><small>Enter a whole number between 1 and 1440.</small></label>
-              <label class="field"><span>Confidence <b>*</b></span>
-                <select id="study-confidence" required>
-                  <option value="">How confident do you feel?</option>
-                  <option value="1">1 — Need a lot of help</option><option value="2">2 — Not confident yet</option><option value="3">3 — Getting there</option><option value="4">4 — Confident</option><option value="5">5 — I know this well</option>
-                </select>
-              </label>
-              <label class="field field-wide"><span>Topic / notes <small>(optional)</small></span><input id="study-notes" type="text" maxlength="100" placeholder="e.g. Algebra — linear equations"></label>
-            </div>
-            <div class="form-message" id="form-message" role="alert"></div>
-            <div class="form-actions"><button type="button" class="secondary-button" id="cancel-edit" hidden>Cancel</button><button class="primary-button" type="submit" id="save-session">Save study session <span>↗</span></button></div>
-          </form>
-        </div>
-        <div class="tip-card glass-inner"><span>✦</span><p><strong>Quick tip</strong> Be honest with your confidence rating. It helps StudySprint spot the subjects that deserve a little extra revision.</p></div>
-      </section>
 
-      <section class="view" id="view-history">
-        <div class="section-intro"><div class="eyebrow">YOUR LEARNING JOURNEY</div><h2>Study history</h2><p>Review, search, edit or remove your study sessions.</p></div>
-        <div class="panel glass history-panel">
-          <div class="filters">
-            <label class="search-box"><span>⌕</span><input id="history-search" type="search" placeholder="Search subject or topic..."></label>
-            <select id="filter-subject" aria-label="Filter by subject"><option value="">All subjects</option></select>
-            <label class="date-filter"><span>From</span><input id="filter-from" type="date"></label>
-            <label class="date-filter"><span>To</span><input id="filter-to" type="date"></label>
-            <button class="secondary-button compact" id="clear-filters">Clear</button>
+      <!-- GOALS -->
+
+      <section class="page-section" id="page-goals" data-page-section="goals">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">BUILD CONSISTENCY</span>
+            <h1>Goals & progress</h1>
+            <p>Set achievable targets and keep moving forward.</p>
           </div>
-          <div class="table-wrap">
-            <table><thead><tr><th>Date</th><th>Subject / topic</th><th>Time</th><th>Confidence</th><th>Actions</th></tr></thead><tbody id="history-body"></tbody></table>
-          </div>
-          <div class="mobile-history" id="mobile-history"></div>
-          <div class="empty-state" id="history-empty" hidden><span>✧</span><h3>No sessions found</h3><p>Try changing your filters or add your first study session.</p><button class="primary-button" data-go="add">Add a session</button></div>
-          <div class="history-footer" id="history-count"></div>
         </div>
-      </section>
 
-      <section class="view" id="view-goals">
-        <div class="section-intro"><div class="eyebrow">MAKE YOUR TIME COUNT</div><h2>Goals & insights</h2><p>Set a weekly target and understand your study habits.</p></div>
-        <div class="insights-grid">
-          <article class="panel glass goal-settings">
-            <div class="eyebrow">WEEKLY COMMITMENT</div><h2>Set your study goal</h2><p>Choose how many hours you want to study in a rolling 7-day week.</p>
-            <form id="goal-form"><label class="field"><span>Weekly target (hours)</span><input id="goal-input" type="number" min="1" max="168" step="0.5" required></label><button class="primary-button" type="submit">Save weekly goal ↗</button><div class="form-message" id="goal-message" role="status"></div></form>
+        <div class="dashboard-grid">
+          <article class="glass-panel content-card reveal">
+            <h2>Daily study target</h2>
+
+            <div class="form-group">
+              <label for="daily-goal">Daily goal (minutes)</label>
+              <input type="number" id="daily-goal" min="1" max="1440" value="120">
+            </div>
+
+            <button type="button" id="save-goal" class="primary-button">Save daily goal</button>
+
+            <div class="goal-progress">
+              <div class="progress-heading">
+                <span>Today's progress</span>
+                <strong id="goal-progress-text">0%</strong>
+              </div>
+              <div class="progress-track">
+                <div id="goal-progress-bar" class="progress-fill"></div>
+              </div>
+            </div>
           </article>
-          <article class="panel glass insight-card"><div class="eyebrow">YOUR CONSISTENCY</div><h2>Study streak</h2><div class="insight-number" id="streak-large">0 <small>days</small></div><p id="streak-message">Start today and build your streak.</p><div class="week-dots" id="week-dots"></div></article>
-          <article class="panel glass insight-card"><div class="eyebrow">CONFIDENCE CHECK</div><h2>Subject confidence</h2><div id="confidence-list" class="confidence-list"></div></article>
-          <article class="panel glass insight-card"><div class="eyebrow">YOUR NEXT STEP</div><h2>Study coach</h2><div id="coach-message" class="coach-message"></div><button class="secondary-button" id="refresh-coach">Refresh suggestion ↻</button></article>
+
+          <article class="glass-panel content-card reveal">
+            <h2>Your achievements</h2>
+            <div id="achievement-list" class="achievement-list">
+              <div class="empty-state">Your achievements will appear here.</div>
+            </div>
+          </article>
         </div>
-        <div class="panel glass exam-panel">
-          <div><div class="eyebrow">A DATE TO WORK TOWARDS</div><h2>Exam countdown</h2><p>Set an upcoming exam date to keep it in sight.</p></div>
-          <form id="exam-form" class="exam-form"><label class="field"><span>Exam name</span><input id="exam-name" type="text" maxlength="50" placeholder="e.g. Final examination"></label><label class="field"><span>Exam date</span><input id="exam-date" type="date"></label><button class="primary-button" type="submit">Save exam date</button></form>
-          <div class="exam-countdown" id="exam-countdown">No exam date set yet.</div>
-        </div>
+
       </section>
 
-      <section class="view" id="view-timer">
-        <div class="section-intro"><div class="eyebrow">FOCUS ON ONE THING</div><h2>Focus timer</h2><p>Give one subject your undivided attention.</p></div>
+
+      <!-- FOCUS TIMER -->
+
+      <section class="page-section" id="page-timer" data-page-section="timer">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">FOCUS. REST. REPEAT.</span>
+            <h1>Focus timer</h1>
+            <p>Build a healthy rhythm for productive study.</p>
+          </div>
+        </div>
+
         <div class="timer-layout">
-          <div class="panel glass timer-panel">
-            <div class="timer-mode"><button class="mode-button active" data-minutes="25">Focus · 25 min</button><button class="mode-button" data-minutes="5">Short break · 5 min</button><button class="mode-button" data-minutes="15">Long break · 15 min</button></div>
-            <div class="timer-circle" id="timer-circle"><div><strong id="timer-display">25:00</strong><span id="timer-status">READY TO FOCUS</span></div></div>
-            <div class="timer-controls"><button class="primary-button" id="timer-start">Start focus</button><button class="secondary-button" id="timer-reset">Reset</button></div>
-            <label class="field timer-subject"><span>What are you working on?</span><select id="timer-subject"><option>Mathematics</option><option>Science</option><option>English</option><option>Bengali</option><option>History</option><option>Geography</option><option>Computer</option><option>Other</option></select></label>
-            <p class="timer-hint">When a focus timer finishes, you can save the completed 25-minute session to your history.</p>
-          </div>
-          <div class="panel glass timer-side"><div class="eyebrow">THE POMODORO IDEA</div><h2>Work with your brain, not against it.</h2><p>Try a focused work interval, then take a short break. A few distraction-free minutes can make a real difference.</p><div class="timer-steps"><div><b>01</b><span>Choose one task</span></div><div><b>02</b><span>Focus until the timer ends</span></div><div><b>03</b><span>Take a break and repeat</span></div></div></div>
+
+          <article class="glass-panel timer-card reveal">
+
+            <div class="timer-modes">
+              <button type="button" class="timer-mode active" data-timer-mode="study">Focus</button>
+              <button type="button" class="timer-mode" data-timer-mode="short">Short break</button>
+              <button type="button" class="timer-mode" data-timer-mode="long">Long break</button>
+            </div>
+
+            <div class="timer-ring" id="timer-ring">
+              <svg viewBox="0 0 240 240" aria-hidden="true">
+                <circle class="timer-ring-track" cx="120" cy="120" r="105"></circle>
+                <circle class="timer-ring-progress" id="timer-progress-circle" cx="120" cy="120" r="105"></circle>
+              </svg>
+              <div class="timer-display">
+                <strong id="timer-display">25:00</strong>
+                <span id="timer-label">TIME TO FOCUS</span>
+              </div>
+            </div>
+
+            <div class="timer-controls">
+              <button type="button" id="timer-reset" class="secondary-button">↺ Reset</button>
+              <button type="button" id="timer-start" class="primary-button">Start focus</button>
+              <button type="button" id="timer-skip" class="secondary-button">Skip ↗</button>
+            </div>
+
+            <p id="timer-status" class="timer-status">Ready for your next focus session.</p>
+          </article>
+
+          <article class="glass-panel content-card reveal">
+            <span class="eyebrow">YOUR ROUTINE</span>
+            <h2>Timer settings</h2>
+
+            <form id="timer-settings-form">
+
+              <div class="form-group">
+                <label for="study-minutes">Study duration (minutes)</label>
+                <input type="number" id="study-minutes" min="1" max="180" value="25" required>
+              </div>
+
+              <div class="form-group">
+                <label for="short-break-minutes">Short break (minutes)</label>
+                <input type="number" id="short-break-minutes" min="1" max="60" value="5" required>
+              </div>
+
+              <div class="form-group">
+                <label for="long-break-minutes">Long break (minutes)</label>
+                <input type="number" id="long-break-minutes" min="1" max="120" value="15" required>
+              </div>
+
+              <div class="form-group">
+                <label for="long-break-interval">Long break after how many focus sessions?</label>
+                <input type="number" id="long-break-interval" min="2" max="12" value="4">
+              </div>
+
+              <button type="submit" class="primary-button">Save timer settings</button>
+            </form>
+          </article>
+
         </div>
+
       </section>
 
 
-      <section class="view" id="view-account">
-        <div class="section-intro"><div class="eyebrow">YOUR SPACE, YOUR SETTINGS</div><h2>My account</h2><p>Manage your profile, security and notification preferences.</p></div>
-        <div class="account-grid"><article class="panel glass"><div class="eyebrow">PROFILE</div><div class="profile-avatar" id="profile-avatar">S</div><h2 id="profile-name">StudySprint learner</h2><p id="profile-email" class="muted-copy">Signed-in account</p><div class="account-detail"><span>Account provider</span><strong id="profile-provider">Supabase Auth</strong></div><button class="secondary-button" id="logout-button" type="button">Sign out</button></article>
-        <article class="panel glass"><div class="eyebrow">ACCOUNT SECURITY</div><h2>Change password</h2><p class="muted-copy">Choose a strong password you do not use elsewhere.</p><form id="password-form" class="settings-form"><label class="field"><span>New password</span><input id="new-password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label><label class="field"><span>Confirm new password</span><input id="confirm-password" type="password" minlength="8" autocomplete="new-password" required placeholder="Enter it again"></label><button class="primary-button" type="submit">Update password ↗</button><div id="password-message" class="form-message" role="status"></div></form></article>
-        <article class="panel glass"><div class="eyebrow">SMART NOTIFICATIONS</div><h2>Stay in your rhythm</h2><p class="muted-copy">Choose whether StudySprint can show reminders while you use this device.</p><label class="toggle-row"><span><strong>Study reminders</strong><small>Daily nudge when you have not logged a session.</small></span><input type="checkbox" id="alerts-enabled" checked></label><label class="field"><span>Preferred reminder time</span><input type="time" id="reminder-time" value="18:00"></label><label class="toggle-row"><span><strong>Weekly goal nudges</strong><small>Remind me when I am behind my target.</small></span><input type="checkbox" id="goal-alerts-enabled" checked></label><button class="secondary-button" id="save-alert-settings" type="button">Save alert preferences</button><div class="form-message" id="alert-settings-message" role="status"></div><p class="fine-print">Browser reminders work while this app is active. Reliable background push requires a configured push service and server scheduler.</p></article></div>
+      <!-- QR SCANNER -->
+
+      <section class="page-section" id="page-scanner" data-page-section="scanner">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">SCAN. CONNECT. DISCOVER.</span>
+            <h1>QR scanner</h1>
+            <p>Scan QR codes using your camera or an uploaded image.</p>
+          </div>
+        </div>
+
+        <div class="scanner-layout">
+
+          <article class="glass-panel scanner-card reveal">
+
+            <div class="scanner-header">
+              <div>
+                <span class="eyebrow">LIVE CAMERA</span>
+                <h2>Scan a QR code</h2>
+              </div>
+              <span class="live-indicator">READY</span>
+            </div>
+
+            <div class="scanner-viewport">
+              <div id="qr-reader"></div>
+              <div class="scanner-overlay" id="scanner-overlay">
+                <div class="scanner-frame">
+                  <span class="scan-corner top-left"></span>
+                  <span class="scan-corner top-right"></span>
+                  <span class="scan-corner bottom-left"></span>
+                  <span class="scan-corner bottom-right"></span>
+                  <div class="scan-laser"></div>
+                </div>
+              </div>
+              <div id="scanner-placeholder" class="scanner-placeholder">
+                <div class="scanner-placeholder-icon">▦</div>
+                <strong>Your scanner is ready</strong>
+                <span>Start the camera to scan a QR code.</span>
+              </div>
+            </div>
+
+            <div class="scanner-controls">
+              <button type="button" id="scanner-start" class="primary-button">Start camera</button>
+              <button type="button" id="scanner-stop" class="secondary-button" disabled>Stop camera</button>
+              <button type="button" id="scanner-flash" class="secondary-button" disabled>Flashlight</button>
+            </div>
+
+            <div class="scanner-upload">
+              <label for="qr-image-upload" class="secondary-button upload-button">
+                Upload QR image
+              </label>
+              <input type="file" id="qr-image-upload" accept="image/*" hidden>
+              <small>Camera access requires permission and a secure HTTPS connection.</small>
+            </div>
+
+          </article>
+
+          <article class="glass-panel content-card reveal">
+            <span class="eyebrow">SCAN HISTORY</span>
+            <h2>Scan result</h2>
+
+            <div id="qr-result" class="qr-result">
+              <div class="empty-state">Your scanned result will appear here.</div>
+            </div>
+
+            <div class="scanner-history-heading">
+              <h3>Recent scans</h3>
+              <button type="button" class="text-button" id="clear-scan-history">Clear</button>
+            </div>
+
+            <div id="qr-history" class="qr-history"></div>
+          </article>
+
+        </div>
+
       </section>
-      <section class="view" id="view-scanner">
-        <div class="section-intro"><div class="eyebrow">SCAN & GO</div><h2>QR code scanner</h2><p>Scan a QR code using your device camera or choose an image.</p></div>
-        <div class="scanner-layout"><article class="panel glass scanner-panel"><div id="qr-reader" class="qr-reader"></div><div class="scanner-actions"><button class="primary-button" id="start-scanner" type="button">Start camera scanner</button><button class="secondary-button" id="stop-scanner" type="button" disabled>Stop camera</button></div><label class="secondary-button file-pick">Scan from image<input type="file" id="qr-file" accept="image/*"></label><div id="scanner-status" class="form-message" role="status">Camera permission will be requested when you start scanning.</div></article><article class="panel glass"><div class="eyebrow">SCAN RESULT</div><h2>What you scanned</h2><div id="scan-result" class="scan-result">Your QR result will appear here.</div><button class="secondary-button" id="copy-scan" type="button" disabled>Copy result</button><button class="text-button" id="open-scan" type="button" disabled>Open scanned link ↗</button><p class="fine-print">Only open links from sources you trust. The scanner does not automatically navigate to scanned websites.</p></article></div>
+
+
+      <!-- SMART ALERTS -->
+
+      <section class="page-section" id="page-alerts" data-page-section="alerts">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">YOUR PERSONAL STUDY ASSISTANT</span>
+            <h1>Smart alerts</h1>
+            <p>Stay consistent with intelligent reminders and useful insights.</p>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+
+          <article class="glass-panel content-card reveal">
+            <span class="eyebrow">INTELLIGENT INSIGHTS</span>
+            <h2>Recommended actions</h2>
+            <div id="smart-insights" class="insights-list">
+              <div class="empty-state">Insights will appear based on your study activity.</div>
+            </div>
+          </article>
+
+          <article class="glass-panel content-card reveal">
+            <span class="eyebrow">NOTIFICATION CENTRE</span>
+            <h2>Your alerts</h2>
+            <div id="notification-list" class="notification-list">
+              <div class="empty-state">No notifications yet.</div>
+            </div>
+          </article>
+
+        </div>
+
+        <article class="glass-panel content-card reveal">
+          <span class="eyebrow">ALERT PREFERENCES</span>
+          <h2>Manage notifications</h2>
+
+          <form id="alert-settings-form" class="settings-list">
+
+            <label class="setting-row">
+              <span><strong>Study reminders</strong><small>Remind me to begin studying.</small></span>
+              <input type="checkbox" id="alert-study" checked>
+            </label>
+
+            <label class="setting-row">
+              <span><strong>Daily goal alerts</strong><small>Notify me when my target is unfinished.</small></span>
+              <input type="checkbox" id="alert-goals" checked>
+            </label>
+
+            <label class="setting-row">
+              <span><strong>Streak protection</strong><small>Help me maintain my study streak.</small></span>
+              <input type="checkbox" id="alert-streak" checked>
+            </label>
+
+            <label class="setting-row">
+              <span><strong>Subject revision alerts</strong><small>Remind me about subjects needing attention.</small></span>
+              <input type="checkbox" id="alert-revision" checked>
+            </label>
+
+            <label class="setting-row">
+              <span><strong>Weekly progress summary</strong><small>Receive a summary of my learning.</small></span>
+              <input type="checkbox" id="alert-weekly" checked>
+            </label>
+
+            <button type="submit" class="primary-button">Save alert preferences</button>
+
+          </form>
+        </article>
+
       </section>
-      <section class="view" id="view-android">
-        <div class="section-intro"><div class="eyebrow">YOUR STUDY SPACE, ON THE GO</div><h2>StudySprint for Android</h2><p>Take your learning rhythm with you wherever you go.</p></div>
-        <div class="android-hero panel glass"><div class="android-copy"><span class="small-chip">ANDROID EXPERIENCE</span><h2>Big goals.<br><span class="gradient-text">Small daily wins.</span></h2><p>Keep your sessions, goals and focus tools close at hand with the StudySprint Android app.</p><ul><li>Quick study logging</li><li>Focused timer and progress</li><li>Synced account and study history</li></ul><div class="download-state" id="android-download-state">Android build is being prepared. The install QR will activate when a public APK link is added.</div></div><div class="phone-stage"><div class="phone-mockup"><div class="phone-camera"></div><div class="phone-screen"><div class="phone-greeting">Good evening ✦</div><strong>StudySprint</strong><div class="phone-stat">TODAY'S FOCUS <b>2h 35m</b></div><div class="phone-mini-chart"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="phone-card">WEEKLY GOAL <b>72%</b><span></span></div><div class="phone-tabs">⌂　◷　▤　♙</div></div></div><div class="phone-glow"></div></div><div class="install-qr-card glass-inner"><div id="install-qr"><span>QR</span></div><strong>Scan to install</strong><small id="install-qr-caption">APK link will be added after Android build.</small></div></div></div>
-        <div class="android-footnote">The QR code will be generated from your actual hosted APK URL. Do not scan a placeholder as an installer.</div>
+
+
+      <!-- ANDROID APP PROMOTION -->
+
+      <section class="page-section" id="page-android" data-page-section="android">
+
+        <div class="android-hero glass-panel reveal">
+
+          <div class="android-copy">
+            <span class="eyebrow">STUDYSPRINT FOR ANDROID</span>
+            <h1>Your study space.<br><span class="gradient-text">Now in your pocket.</span></h1>
+            <p>
+              Take your learning journey anywhere. Focus, track your progress
+              and stay connected with StudySprint on Android.
+            </p>
+
+            <div class="android-feature-list">
+              <span>✦ Beautiful mobile experience</span>
+              <span>✦ Your study data synced securely</span>
+              <span>✦ Personal productivity tools</span>
+            </div>
+
+            <a href="#" id="android-download" class="primary-button download-button">
+              Download Android app ↗
+            </a>
+
+            <small id="android-download-status">Download availability will be announced here.</small>
+          </div>
+
+          <div class="android-device-area">
+            <div class="phone-glow"></div>
+
+            <div class="phone-mockup">
+              <div class="phone-camera"></div>
+              <div class="phone-screen">
+                <div class="phone-status">9:41</div>
+                <div class="phone-app-logo">S</div>
+                <h3>StudySprint</h3>
+                <p>Make every minute count.</p>
+                <div class="phone-mini-card">
+                  <small>Today's progress</small>
+                  <strong>75%</strong>
+                  <div class="phone-mini-progress"></div>
+                </div>
+                <div class="phone-mini-card">
+                  <small>Focus time</small>
+                  <strong>02:25:00</strong>
+                </div>
+                <div class="phone-phone-nav"></div>
+              </div>
+            </div>
+
+            <div class="android-floating-chip">✦ Stay focused</div>
+          </div>
+
+        </div>
+
+        <div class="android-qr-section glass-panel reveal">
+          <div>
+            <span class="eyebrow">SCAN TO INSTALL</span>
+            <h2>Get StudySprint on your phone</h2>
+            <p>Scan the installation QR code when the Android app download is available.</p>
+          </div>
+
+          <div class="android-qr-card">
+            <div id="android-qr-code" class="android-qr-code">
+              <span>QR CODE<br>COMING SOON</span>
+            </div>
+            <small>StudySprint Android installation</small>
+          </div>
+        </div>
+
       </section>
-      <footer class="app-footer"><span>✦ StudySprint</span><span>Your time. Your progress. Your success.</span><span>Data stays in this browser.</span></footer>
+
+
+      <!-- MY ACCOUNT -->
+
+      <section class="page-section" id="page-account" data-page-section="account">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">YOUR PERSONAL SPACE</span>
+            <h1>My account</h1>
+            <p>Manage your profile, password and account security.</p>
+          </div>
+        </div>
+
+        <article class="glass-panel content-card reveal">
+          <div class="account-profile-heading">
+            <div class="avatar large-avatar" id="account-avatar">S</div>
+            <div>
+              <h2 id="account-display-name">Student</h2>
+              <p id="account-display-email">student@example.com</p>
+              <span class="account-provider" id="account-provider">Account</span>
+            </div>
+          </div>
+
+          <form id="profile-form" class="form-grid">
+            <div class="form-group">
+              <label for="profile-name">Display name</label>
+              <input type="text" id="profile-name" required>
+            </div>
+
+            <div class="form-group">
+              <label for="profile-email">Email address</label>
+              <input type="email" id="profile-email" disabled>
+            </div>
+
+            <button type="submit" class="primary-button">Update profile</button>
+          </form>
+        </article>
+
+        <div class="dashboard-grid">
+
+          <article class="glass-panel content-card reveal">
+            <span class="eyebrow">PASSWORD SECURITY</span>
+            <h2>Change password</h2>
+
+            <form id="password-form">
+              <div class="form-group">
+                <label for="new-password">New password</label>
+                <input type="password" id="new-password" minlength="8" required autocomplete="new-password">
+              </div>
+
+              <div class="form-group">
+                <label for="confirm-new-password">Confirm new password</label>
+                <input type="password" id="confirm-new-password" minlength="8" required autocomplete="new-password">
+              </div>
+
+              <button type="submit" class="primary-button">Update password</button>
+            </form>
+          </article>
+
+          <article class="glass-panel content-card reveal">
+            <span class="eyebrow">ACTIVE SESSIONS</span>
+            <h2>Device management</h2>
+            <p>Manage access to your StudySprint account.</p>
+
+            <div id="device-list" class="device-list">
+              <div class="empty-state">Session information will appear here.</div>
+            </div>
+
+            <button type="button" id="signout-other-devices" class="secondary-button">
+              Sign out other devices
+            </button>
+          </article>
+
+        </div>
+
+        <article class="glass-panel content-card danger-zone reveal">
+          <span class="eyebrow">ACCOUNT CONTROL</span>
+          <h2>Delete account permanently</h2>
+          <p>
+            This action permanently deletes your StudySprint account.
+            Your cloud study records will also be handled according to
+            the configured account-deletion policy.
+          </p>
+
+          <button type="button" id="delete-account-button" class="danger-button">
+            Delete my account
+          </button>
+        </article>
+
+      </section>
+
+
+      <!-- SETTINGS -->
+
+      <section class="page-section" id="page-settings" data-page-section="settings">
+
+        <div class="section-heading reveal">
+          <div>
+            <span class="eyebrow">PERSONALISE YOUR EXPERIENCE</span>
+            <h1>Settings</h1>
+            <p>Customise your StudySprint experience.</p>
+          </div>
+        </div>
+
+        <article class="glass-panel content-card reveal">
+          <h2>Appearance</h2>
+
+          <label class="setting-row">
+            <span><strong>Dark aurora theme</strong><small>Use the premium dark glass appearance.</small></span>
+            <input type="checkbox" id="dark-theme" checked>
+          </label>
+
+          <label class="setting-row">
+            <span><strong>Animations</strong><small>Enable smooth interface animations.</small></span>
+            <input type="checkbox" id="animations-enabled" checked>
+          </label>
+
+          <label class="setting-row">
+            <span><strong>Sound effects</strong><small>Play gentle sounds for timer events.</small></span>
+            <input type="checkbox" id="sound-enabled">
+          </label>
+        </article>
+
+        <article class="glass-panel content-card reveal">
+          <span class="eyebrow">WHATSAPP SMART ASSISTANT</span>
+          <h2>Connect your WhatsApp</h2>
+          <p>
+            Verify your WhatsApp number to receive personalised study reminders.
+          </p>
+
+          <form id="whatsapp-form">
+
+            <div class="form-group">
+              <label for="whatsapp-number">WhatsApp number (with country code)</label>
+              <input type="tel" id="whatsapp-number" placeholder="+91 98765 43210" autocomplete="tel" required>
+            </div>
+
+            <button type="button" id="whatsapp-send-otp" class="secondary-button">
+              Send verification OTP
+            </button>
+
+            <div id="whatsapp-otp-section" hidden>
+              <div class="form-group">
+                <label for="whatsapp-otp">Verification code</label>
+                <input type="text" id="whatsapp-otp" inputmode="numeric" maxlength="8" placeholder="Enter OTP">
+              </div>
+
+              <button type="button" id="whatsapp-verify-otp" class="primary-button">
+                Verify WhatsApp number
+              </button>
+            </div>
+
+            <p id="whatsapp-verification-status" class="form-message" role="status"></p>
+
+            <label class="setting-row consent-row">
+              <span>
+                <strong>I consent to WhatsApp study notifications</strong>
+                <small>I agree to receive the reminders I select. I can withdraw consent at any time.</small>
+              </span>
+              <input type="checkbox" id="whatsapp-consent">
+            </label>
+
+            <label class="setting-row">
+              <span><strong>WhatsApp smart alerts</strong><small>Receive personalised study reminders.</small></span>
+              <input type="checkbox" id="whatsapp-alerts">
+            </label>
+
+            <div class="form-group">
+              <label for="whatsapp-reminder-time">Preferred reminder time</label>
+              <input type="time" id="whatsapp-reminder-time" value="18:00">
+            </div>
+
+            <div class="form-group">
+              <label for="whatsapp-quiet-start">Quiet hours start</label>
+              <input type="time" id="whatsapp-quiet-start" value="22:00">
+            </div>
+
+            <div class="form-group">
+              <label for="whatsapp-quiet-end">Quiet hours end</label>
+              <input type="time" id="whatsapp-quiet-end" value="07:00">
+            </div>
+
+            <button type="submit" class="primary-button">Save WhatsApp preferences</button>
+          </form>
+
+          <p class="security-note">
+            WhatsApp OTP delivery and automated alerts require a configured
+            secure backend and official WhatsApp Business Platform integration.
+          </p>
+        </article>
+
+        <article class="glass-panel content-card reveal">
+          <h2>Browser notifications</h2>
+          <p>Allow StudySprint to send browser notifications when supported.</p>
+          <button type="button" id="enable-browser-notifications" class="secondary-button">
+            Enable browser notifications
+          </button>
+        </article>
+
+      </section>
+
+      <footer class="app-footer">
+        <span>© 2026 StudySprint 2.0</span>
+        <span>Designed for your progress ✦</span>
+      </footer>
+
     </main>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="modal-backdrop" id="delete-modal" hidden>
-    <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="delete-title">
-      <div class="modal-icon">!</div><h2 id="delete-title">Delete this session?</h2><p>This action cannot be undone.</p>
-      <div class="modal-actions"><button class="secondary-button" id="keep-session">Keep it</button><button class="danger-button" id="confirm-delete">Delete session</button></div>
-    </div>
+
+  <!-- =====================================
+       CONFIRMATION / MODAL
+  ====================================== -->
+
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <section class="modal-card glass-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Close">×</button>
+      <span class="eyebrow">STUDYSPRINT</span>
+      <h2 id="modal-title">Confirm action</h2>
+      <p id="modal-description">Are you sure you want to continue?</p>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel" class="secondary-button">Cancel</button>
+        <button type="button" id="modal-confirm" class="danger-button">Confirm</button>
+      </div>
+    </section>
   </div>
-  <div class="modal-backdrop" id="finish-modal" hidden>
-    <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="finish-title">
-      <div class="modal-icon success-icon">✦</div><h2 id="finish-title">Focus session complete!</h2><p>You made time for your goals. Save this 25-minute session to your study history?</p>
-      <div class="modal-actions"><button class="secondary-button" id="skip-save">Not now</button><button class="primary-button" id="save-timer-session">Save session</button></div>
-    </div>
-  </div>
+
+
+  <!-- MOBILE NAVIGATION -->
+
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation">
+    <button type="button" data-page="dashboard">⌂<small>Home</small></button>
+    <button type="button" data-page="timer">◴<small>Focus</small></button>
+    <button type="button" data-page="scanner">▦<small>Scan</small></button>
+    <button type="button" data-page="alerts">♧<small>Alerts</small></button>
+    <button type="button" data-page="account">♙<small>Account</small></button>
+  </nav>
+
+
+  <!-- APPLICATION SCRIPTS -->
+  <script src="supabase-config.js"></script>
   <script src="auth.js"></script>
 
-  <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
 </body>
 </html>

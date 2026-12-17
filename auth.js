@@ -303,6 +303,45 @@
         };
       },
 
+      async updateProfile(name) {
+        const cleanName = String(name || "").trim();
+        if (!cleanName) return { error: "Enter a display name." };
+
+        const { data, error } = await client.auth.updateUser({
+          data: {
+            username: cleanName,
+            full_name: cleanName,
+            name: cleanName
+          }
+        });
+
+        if (error) return { error: error.message };
+
+        user = data.user || user;
+        window.StudySprintUser = user;
+
+        [
+          "sidebar-user-name",
+          "topbar-name",
+          "welcome-name",
+          "account-display-name"
+        ].forEach(id => {
+          const element = $(id);
+          if (element) element.textContent = cleanName;
+        });
+
+        [
+          "sidebar-avatar",
+          "topbar-avatar",
+          "account-avatar"
+        ].forEach(id => {
+          const element = $(id);
+          if (element) element.textContent = cleanName.charAt(0).toUpperCase();
+        });
+
+        return { error: null };
+      },
+
       async syncSessions(sessions) {
         const rows = sessions.map((s) => ({
           id: String(s.id),

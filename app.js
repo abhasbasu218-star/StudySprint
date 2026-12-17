@@ -151,6 +151,131 @@
     }, 3000);
   }
 
+
+  let soundContext = null;
+  let serviceWorkerRegistration = null;
+  let reminderInterval = null;
+
+  function playSound(kind = "tap") {
+    if (!read("studysprint.sound", false)) return;
+
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      soundContext ||= new AudioContextClass();
+      if (soundContext.state === "suspended") soundContext.resume();
+
+      const frequencies = kind === "complete" ? [660, 880] : [520];
+      frequencies.forEach((frequency, index) => {
+        const oscillator = soundContext.createOscillator();
+        const gain = soundContext.createGain();
+        const startAt = soundContext.currentTime + index * 0.13;
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, startAt);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.075, startAt + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.22);
+
+        oscillator.connect(gain);
+        gain.connect(soundContext.destination);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + 0.24);
+      });
+    } catch (error) {
+      console.warn("StudySprint sound could not play:", error);
+    }
+  }
+
+  async function copyText(value) {
+    const text = String(value ?? "");
+    try {
+      if (navigator.clipboard?.writeText && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard access was denied.");
+      }
+      return true;
+    } catch (error) {
+      console.warn("Clipboard copy failed:", error);
+      return false;
+    }
+  }
+
+  function safeHttpUrl(value) {
+    try {
+      const url = new URL(String(value));
+      return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function notifyUser(title, body, tag = "studysprint") {
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      return false;
+    }
+
+    try {
+      if (navigator.serviceWorker?.controller || serviceWorkerRegistration) {
+        const registration = serviceWorkerRegistration ||
+          await navigator.serviceWorker.ready;
+        await registration.showNotification(title, {
+          body,
+          icon: "./favicon.png",
+          badge: "./favicon.png",
+          tag,
+          renotify: false
+        });
+      } else {
+        new Notification(title, { body, icon: "./favicon.png", tag });
+      }
+      return true;
+    } catch (error) {
+      console.warn("Notification could not be displayed:", error);
+      return false;
+    }
+  }
+
+  async function setupBrowserNotifications() {
+    if ("serviceWorker" in navigator) {
+      try {
+        serviceWorkerRegistration = await navigator.serviceWorker.register("./sw.js");
+      } catch (error) {
+        console.warn("Service worker registration failed:", error);
+      }
+    }
+
+    if (reminderInterval) clearInterval(reminderInterval);
+    reminderInterval = setInterval(async () => {
+      if (!read("studysprint.browser.reminder.enabled", false)) return;
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+      const time = $("browser-reminder-time")?.value || "18:00";
+      const now = new Date();
+      const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const todayKey = `studysprint.browser.reminder.sent.${today()}`;
+
+      if (currentTime === time && !read(todayKey, false)) {
+        const sent = await notifyUser(
+          "Time for your study session",
+          "A little progress today can make a big difference. Open StudySprint to begin.",
+          "daily-study-reminder"
+        );
+        if (sent) write(todayKey, true);
+      }
+    }, 30000);
+  }
+
   function saveSessions() {
     write(STORAGE.sessions, sessions);
 
@@ -268,10 +393,6 @@
         page.charAt(0).toUpperCase() + page.slice(1);
     }
 
-    if ($("mobile-nav")) {
-      $("mobile-nav").value = page;
-    }
-
     if (page === "analytics") renderAnalytics();
     if (page === "timer") updateTimerUI();
     if (page === "scanner") updateScannerUI();
@@ -283,11 +404,65 @@
     $$("[data-page]").forEach(button => {
       button.addEventListener("click", () => {
         showPage(button.dataset.page);
+        playSound("tap");
       });
     });
 
-    $("mobile-nav")?.addEventListener("change", event => {
-      showPage(event.target.value);
+    const sidebar = $("sidebar");
+    const sidebarToggle = $("sidebar-toggle");
+
+    function closeSidebar() {
+      sidebar?.classList.remove("open");
+      document.body.classList.remove("sidebar-open");
+      sidebarToggle?.setAttribute("aria-expanded", "false");
+      document.querySelector(".sidebar-backdrop")?.remove();
+    }
+
+    function toggleSidebar() {
+      if (!sidebar) return;
+
+      if (!window.matchMedia("(max-width: 780px)").matches) {
+        document.body.classList.toggle("sidebar-collapsed");
+        sidebarToggle?.setAttribute(
+          "aria-expanded",
+          document.body.classList.contains("sidebar-collapsed") ? "false" : "true"
+        );
+        return;
+      }
+
+      const opening = !sidebar.classList.contains("open");
+      closeSidebar();
+      if (!opening) return;
+
+      sidebar.classList.add("open");
+      document.body.classList.add("sidebar-open");
+      sidebarToggle?.setAttribute("aria-expanded", "true");
+
+      if (window.matchMedia("(max-width: 780px)").matches) {
+        const backdrop = document.createElement("button");
+        backdrop.type = "button";
+        backdrop.className = "sidebar-backdrop";
+        backdrop.setAttribute("aria-label", "Close navigation menu");
+        backdrop.addEventListener("click", closeSidebar);
+        document.body.appendChild(backdrop);
+      }
+    }
+
+    sidebarToggle?.setAttribute("aria-expanded", "false");
+    sidebarToggle?.addEventListener("click", toggleSidebar);
+
+    sidebar?.querySelectorAll("[data-page]").forEach(button => {
+      button.addEventListener("click", closeSidebar);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeSidebar();
+    });
+
+    $("notification-button")?.addEventListener("click", () => {
+      showPage("alerts");
+      closeSidebar();
+      playSound("tap");
     });
 
     $$("[data-go-page]").forEach(button => {
@@ -937,15 +1112,14 @@
 
       toast("Focus session complete! Take a break.", "success");
 
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("StudySprint", {
-          body: "Your focus session is complete. Time for a break!"
-        });
-      }
+      notifyUser("StudySprint", "Your focus session is complete. Time for a break!", "focus-complete");
+      playSound("complete");
 
       setTimerMode(nextBreak);
     } else {
       toast("Break finished. Ready to focus again?");
+      notifyUser("StudySprint", "Your break is over. Ready to focus again?", "break-complete");
+      playSound("complete");
       setTimerMode("study");
     }
   }
@@ -1052,41 +1226,66 @@
     if ($("scanner-stop")) {
       $("scanner-stop").disabled = !scannerRunning;
     }
+
+    const flashButton = $("scanner-flash");
+    if (flashButton) {
+      const track = scanner?.getRunningTrack?.();
+      const capabilities = track?.getCapabilities?.();
+      flashButton.disabled = !scannerRunning || !capabilities?.torch;
+      if (!capabilities?.torch) flashButton.classList.remove("active");
+    }
   }
 
   function renderQRHistory() {
     const history = read(STORAGE.qr, []);
+    const container = $("qr-history");
+    if (!container) return;
 
-    if (!$("qr-history")) return;
-
-    $("qr-history").innerHTML = history.length
-      ? history.map((item, index) => `
-        <div class="qr-history-item">
-          <span>${escapeHTML(item.value)}</span>
-          <small>${new Date(item.date).toLocaleString()}</small>
-          <button type="button" data-copy-qr="${index}">Copy</button>
-        </div>
-      `).join("")
+    container.innerHTML = history.length
+      ? history.map((item, index) => {
+          const url = safeHttpUrl(item.value);
+          return `
+            <div class="qr-history-item">
+              <span>${escapeHTML(item.value)}</span>
+              <small>${new Date(item.date).toLocaleString()}</small>
+              ${url ? `<a class="qr-open-link" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>` : ""}
+              <button type="button" data-copy-qr="${index}">Copy</button>
+            </div>
+          `;
+        }).join("")
       : `<p class="empty-state">Your scanned QR codes will appear here.</p>`;
   }
 
   function addQRResult(value) {
     const history = read(STORAGE.qr, []);
+    const result = String(value);
 
     history.unshift({
-      value: String(value),
+      value: result,
       date: new Date().toISOString()
     });
 
     write(STORAGE.qr, history.slice(0, 20));
 
-    if ($("qr-result")) {
-      $("qr-result").hidden = false;
-      $("qr-result").textContent = String(value);
+    const resultElement = $("qr-result");
+    if (resultElement) {
+      const url = safeHttpUrl(result);
+      resultElement.hidden = false;
+      resultElement.innerHTML = `
+        <div class="qr-result-value">${escapeHTML(result)}</div>
+        ${url ? `<a class="qr-open-link" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>` : ""}
+        <button type="button" class="secondary-button qr-copy-result" id="copy-current-qr">Copy result</button>
+      `;
+
+      $("copy-current-qr")?.addEventListener("click", async () => {
+        const copied = await copyText(result);
+        toast(copied ? "Copied to clipboard." : "Could not copy this result.", copied ? "success" : "error");
+      });
     }
 
     renderQRHistory();
     toast("QR code scanned successfully.", "success");
+    playSound("tap");
   }
 
   async function startScanner() {
@@ -1189,18 +1388,22 @@
       const item = read(STORAGE.qr, [])[Number(button.dataset.copyQr)];
       if (!item) return;
 
-      navigator.clipboard?.writeText(item.value)
-        .then(() => toast("Copied to clipboard."))
-        .catch(() => toast("Could not copy this QR result.", "error"));
+      copyText(item.value).then(copied => {
+        toast(copied ? "Copied to clipboard." : "Could not copy this QR result.", copied ? "success" : "error");
+      });
     });
 
     $("scanner-flash")?.addEventListener("click", async () => {
       try {
         const track = scanner?.getRunningTrack?.();
-        const capabilities = track?.getCapabilities?.();
+        if (!track || typeof track.applyConstraints !== "function") {
+          toast("The active camera does not expose flashlight controls.", "error");
+          return;
+        }
 
-        if (!capabilities?.torch) {
-          toast("Flashlight is not supported on this device.");
+        const capabilities = track.getCapabilities?.();
+        if (!capabilities || !("torch" in capabilities) || !capabilities.torch) {
+          toast("Flashlight is not supported by this camera or browser.", "error");
           return;
         }
 
@@ -1340,27 +1543,55 @@
 
       sound.addEventListener("change", () => {
         write("studysprint.sound", sound.checked);
+        if (sound.checked) playSound("tap");
       });
     }
 
-    $("enable-browser-notifications")?.addEventListener("change", async event => {
-      if (!event.target.checked) return;
+    const notificationButton = $("enable-browser-notifications");
+    if (notificationButton) {
+      notificationButton.addEventListener("click", async () => {
+        if (!("Notification" in window)) {
+          toast("This browser does not support notifications.", "error");
+          return;
+        }
 
-      if (!("Notification" in window)) {
-        event.target.checked = false;
-        toast("Browser notifications are not supported.");
-        return;
-      }
+        try {
+          const permission = Notification.permission === "default"
+            ? await Notification.requestPermission()
+            : Notification.permission;
 
-      const permission = await Notification.requestPermission();
+          if (permission !== "granted") {
+            toast("Allow notifications in your browser settings, then try again.", "error");
+            return;
+          }
 
-      if (permission !== "granted") {
-        event.target.checked = false;
-        toast("Notification permission was not granted.");
-      } else {
-        toast("Browser notifications enabled.", "success");
-      }
+          write("studysprint.browser.reminder.enabled", true);
+          await setupBrowserNotifications();
+          await notifyUser("StudySprint notifications enabled", "You can now receive timer completion and scheduled study reminders.", "notifications-enabled");
+          notificationButton.textContent = "Browser notifications enabled";
+          toast("Browser notifications enabled.", "success");
+        } catch (error) {
+          console.error(error);
+          toast("Could not enable browser notifications.", "error");
+        }
+      });
+    }
+
+    $("browser-reminder-time")?.addEventListener("change", event => {
+      write("studysprint.browser.reminder.time", event.target.value);
+      toast("Daily reminder time saved.", "success");
     });
+
+    if ($("browser-reminder-time")) {
+      $("browser-reminder-time").value =
+        read("studysprint.browser.reminder.time", "18:00");
+    }
+
+    if (read("studysprint.browser.reminder.enabled", false) &&
+        "Notification" in window && Notification.permission === "granted") {
+      setupBrowserNotifications();
+      if (notificationButton) notificationButton.textContent = "Browser notifications enabled";
+    }
   }
 
   /* --------------------------------------------------
@@ -1606,6 +1837,7 @@
 
   function init() {
     initReveal();
+    setupBrowserNotifications();
     initProfile();
     initNavigation();
     initSessions();
@@ -1640,6 +1872,7 @@
   try {
     init();
   } catch (error) {
+    window.__STUDYSPRINT_APP_LOADED__ = false;
     console.error("StudySprint initialization error:", error);
     toast("StudySprint could not initialize. Check the browser console.");
   }

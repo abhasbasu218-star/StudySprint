@@ -1077,9 +1077,16 @@
         <article class="glass-panel content-card reveal">
           <h2>Browser notifications</h2>
           <p>Allow StudySprint to send browser notifications when supported.</p>
-          <button type="button" id="enable-browser-notifications" class="secondary-button">
-            Enable browser notifications
-          </button>
+          <div class="browser-notification-controls">
+            <label class="form-group" for="browser-reminder-time">
+              <span>Daily study reminder time</span>
+              <input type="time" id="browser-reminder-time" value="18:00">
+            </label>
+            <button type="button" id="enable-browser-notifications" class="secondary-button">
+              Enable browser notifications
+            </button>
+            <small>Scheduled reminders are delivered while StudySprint is open. Background delivery after the browser is closed requires push-service setup.</small>
+          </div>
         </article>
 
       </section>

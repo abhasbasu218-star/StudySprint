@@ -135,3 +135,19 @@ A username is collected at sign-up and stored in the user's metadata/profile. Su
 ## Tech stack
 
 HTML5, CSS3, vanilla JavaScript, Supabase JS v2, Supabase Auth, PostgreSQL with Row Level Security, Chart.js, Google Fonts, GitHub and Vercel.
+
+## AI Tools Used
+- OpenAI ChatGPT — project planning, code generation,
+  debugging, feature development and documentation.
+
+## Libraries and Technologies
+- HTML5
+- CSS3
+- JavaScript
+- Supabase JS v2
+- Supabase Auth
+- PostgreSQL
+- Chart.js
+- Google Fonts
+- Vercel
+- GitHub

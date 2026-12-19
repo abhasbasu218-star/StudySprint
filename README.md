@@ -1,6 +1,6 @@
 # StudySprint 2.0 — Cloud Study Planner
 
-StudySprint is a responsive study planner with account sign-in and cloud-synchronised study records.
+StudySprint is a responsive study planner with account sign-in and cloud-synchronised study records. Made by Open AI - ChatGpt.
 
 ## Included features
 

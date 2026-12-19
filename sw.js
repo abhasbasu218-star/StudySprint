@@ -1,5 +1,5 @@
 
-const CACHE = "studysprint-v3-shell";
+const CACHE = "studysprint-v4-public-demo";
 
 const CORE = [
   "./",

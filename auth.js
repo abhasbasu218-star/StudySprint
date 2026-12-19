@@ -1,698 +1,390 @@
-
+/* StudySprint 2.0 — Guest-first entry with optional account access.
+   Visitors can use the complete app without signing in.
+   Signing in/up enables the existing Supabase cloud account workflow. */
 (() => {
   "use strict";
 
+  const $ = id => document.getElementById(id);
   const cfg = window.STUDYSPRINT_SUPABASE || {};
-  const $ = (id) => document.getElementById(id);
-
-  const screen = $("auth-screen");
   const app = $("app-shell");
-  const message = $("auth-message");
-
   let client = null;
   let mode = "signin";
-  let appScriptLoaded = false;
+  let appLoaded = false;
+  let signedInUser = null;
 
-  // --------------------------------------------------
-  // SAFE UI HELPERS
-  // --------------------------------------------------
+  const today = new Date();
+  const toISO = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const shiftDate = days => {
+    const date = new Date(today);
+    date.setDate(date.getDate() + days);
+    return toISO(date);
+  };
 
-  function say(text, kind = "") {
-    if (!message) return;
-
-    message.textContent = text;
-    message.className = `form-message ${kind}`.trim();
+  function setMessage(text, kind = "") {
+    const el = $("optional-auth-message");
+    if (!el) return;
+    el.textContent = text;
+    el.className = `form-message auth-modal-message ${kind}`.trim();
   }
 
-  function showAuth() {
-    if (screen) screen.hidden = false;
-    if (app) app.hidden = true;
+  function guestUser() {
+    return {
+      id: "guest-local-visitor",
+      email: "",
+      isDemo: true,
+      app_metadata: { provider: "guest" },
+      user_metadata: { username: "Guest Student", full_name: "Guest Student", name: "Guest Student" }
+    };
   }
 
-  function showApp(user) {
-    if (screen) screen.hidden = true;
-    if (app) app.hidden = false;
+  function updateIdentity(user) {
+    const metadata = user?.user_metadata || {};
+    const name = metadata.username || metadata.full_name || metadata.name || user?.email?.split("@")[0] || "Guest Student";
+    const email = user?.email || "Your data is saved in this browser";
+    ["sidebar-user-name", "topbar-name", "welcome-name", "account-display-name"].forEach(id => {
+      const el = $(id);
+      if (el) el.textContent = name;
+    });
+    ["sidebar-avatar", "topbar-avatar", "account-avatar"].forEach(id => {
+      const el = $(id);
+      if (el) el.textContent = name.charAt(0).toUpperCase();
+    });
+    if ($("sidebar-user-email")) $("sidebar-user-email").textContent = user?.email || "Guest access";
+    if ($("account-display-email")) $("account-display-email").textContent = email;
+    if ($("account-provider")) $("account-provider").textContent = user?.isDemo ? "Guest access" : (user?.app_metadata?.provider || "Email account");
+    if ($("profile-name")) $("profile-name").value = name;
+    if ($("profile-email")) $("profile-email").value = user?.email || "";
+    if ($("header-auth-label")) $("header-auth-label").textContent = user?.isDemo ? "Login / Sign up" : "Account";
+    if ($("header-auth-button")) $("header-auth-button").hidden = !user?.isDemo;
+    if ($("account-auth-card")) $("account-auth-card").hidden = !user?.isDemo;
 
-    window.StudySprintUser = user;
-
-    const name =
-      user.user_metadata?.username ||
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      user.email?.split("@")[0] ||
-      "Student";
-
-    if ($("sidebar-user-name")) {
-      $("sidebar-user-name").textContent = name;
-    }
-
-    if ($("sidebar-user-email")) {
-      $("sidebar-user-email").textContent = user.email || "";
-    }
-
-    if ($("sidebar-avatar")) {
-      $("sidebar-avatar").textContent = name.charAt(0).toUpperCase();
-    }
-
-    const signoutButton = $("signout-button");
-
-    if (signoutButton && !signoutButton.dataset.authBound) {
-      signoutButton.dataset.authBound = "true";
-
-      signoutButton.addEventListener("click", async () => {
-        signoutButton.disabled = true;
-        signoutButton.textContent = "Signing out...";
-
-        try {
-          const { error } = await client.auth.signOut();
-
-          if (error) throw error;
-
-          location.reload();
-        } catch (error) {
-          alert("Could not sign out: " + error.message);
-          signoutButton.disabled = false;
-          signoutButton.textContent = "↗ Sign out";
-        }
-      });
-    }
+    const accountOnlyIds = ["profile-form", "password-form", "delete-account-button", "signout-other-devices", "signout-button"];
+    accountOnlyIds.forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      const container = id === "profile-form" || id === "password-form" ? el : (el.closest("article") || el);
+      container.hidden = !!user?.isDemo;
+    });
   }
 
-  // --------------------------------------------------
-  // SIGN IN / SIGN UP MODE
-  // --------------------------------------------------
+  function openAuth(nextMode = "signin") {
+    setMode(nextMode);
+    const backdrop = $("auth-modal-backdrop");
+    if (backdrop) backdrop.hidden = false;
+    document.body.classList.add("auth-modal-open");
+    setTimeout(() => $("optional-auth-email")?.focus(), 50);
+  }
+
+  function closeAuth() {
+    const backdrop = $("auth-modal-backdrop");
+    if (backdrop) backdrop.hidden = true;
+    document.body.classList.remove("auth-modal-open");
+    setMessage("");
+  }
 
   function setMode(nextMode) {
-    mode = nextMode;
-
+    mode = nextMode === "signup" ? "signup" : "signin";
     const signup = mode === "signup";
-
-    const title = $("auth-title");
-    const subtitle = $("auth-subtitle");
-    const nameField = $("name-field");
-    const nameInput = $("auth-name");
-    const confirmField = $("confirm-password-field");
-    const confirmInput = $("auth-confirm-password");
-    const passwordInput = $("auth-password");
-    const submitText = $("auth-submit-text");
-    const submitButton = $("auth-submit");
-    const forgotButton = $("forgot-password");
-    const signinTab = $("signin-tab");
-    const signupTab = $("signup-tab");
-
-    if (title) {
-      title.textContent = signup
-        ? "Create your account"
-        : "Welcome back!";
-    }
-
-    if (subtitle) {
-      subtitle.textContent = signup
-        ? "Create an account to keep your study progress with you."
-        : "Sign in to continue your learning journey.";
-    }
-
-    if (nameField) nameField.hidden = !signup;
-    if (nameInput) nameInput.required = signup;
-
-    if (confirmField) confirmField.hidden = !signup;
-    if (confirmInput) {
-      confirmInput.required = signup;
-      confirmInput.value = "";
-    }
-
-    if (passwordInput) {
-      passwordInput.autocomplete = signup
-        ? "new-password"
-        : "current-password";
-    }
-
-    if (submitText) {
-      submitText.textContent = signup
-        ? "Create account"
-        : "Sign in";
-    }
-
-    if (submitButton) {
-      submitButton.disabled = false;
-    }
-
-    if (forgotButton) {
-      forgotButton.hidden = signup;
-    }
-
-    if (signinTab) {
-      signinTab.classList.toggle("active", !signup);
-    }
-
-    if (signupTab) {
-      signupTab.classList.toggle("active", signup);
-    }
-
-    say("");
+    if ($("auth-modal-title")) $("auth-modal-title").textContent = signup ? "Create your account" : "Welcome back";
+    if ($("auth-modal-subtitle")) $("auth-modal-subtitle").textContent = signup ? "Create an account to keep your study progress with you." : "Sign in to sync your study progress across devices.";
+    if ($("optional-auth-name-wrap")) $("optional-auth-name-wrap").hidden = !signup;
+    if ($("optional-auth-confirm-wrap")) $("optional-auth-confirm-wrap").hidden = !signup;
+    if ($("optional-auth-name")) $("optional-auth-name").required = signup;
+    if ($("optional-auth-confirm")) $("optional-auth-confirm").required = signup;
+    if ($("optional-auth-password")) $("optional-auth-password").autocomplete = signup ? "new-password" : "current-password";
+    if ($("optional-auth-submit")) $("optional-auth-submit").textContent = signup ? "Create account" : "Sign in";
+    if ($("optional-auth-forgot")) $("optional-auth-forgot").hidden = signup;
+    $("auth-modal-signin-tab")?.classList.toggle("active", !signup);
+    $("auth-modal-signup-tab")?.classList.toggle("active", signup);
+    $("auth-modal-signin-tab")?.setAttribute("aria-selected", String(!signup));
+    $("auth-modal-signup-tab")?.setAttribute("aria-selected", String(signup));
+    setMessage("");
   }
 
-  // --------------------------------------------------
-  // LOAD EXISTING CLOUD DATA
-  // --------------------------------------------------
+  function initGuestData() {
+    try {
+      if (localStorage.getItem("studysprint.sessions.v1") === null) {
+        const samples = [
+          [-6, "Mathematics", 55, 4, "Practised algebra and equations."],
+          [-6, "English", 35, 4, "Reading comprehension and vocabulary."],
+          [-5, "Science", 50, 3, "Reviewed the chapter and key concepts."],
+          [-4, "History", 40, 3, "Summarised important events."],
+          [-3, "Mathematics", 65, 5, "Solved practice problems."],
+          [-3, "Bengali", 30, 4, "Reading and writing practice."],
+          [-2, "Science", 45, 4, "Revision with short notes."],
+          [-2, "English", 40, 3, "Grammar exercises."],
+          [-1, "Mathematics", 50, 4, "Worked on challenging questions."],
+          [-1, "History", 35, 3, "Revised lesson notes."],
+          [0, "Science", 45, 4, "Quick revision and self-assessment."],
+          [0, "English", 30, 5, "Reading practice."]
+        ].map((item, index) => ({
+          id: `guest-session-${index + 1}`, date: shiftDate(item[0]), subject: item[1],
+          minutes: item[2], confidence: item[3], notes: item[4],
+          createdAt: Date.now() - (11 - index) * 3600000
+        }));
+        localStorage.setItem("studysprint.sessions.v1", JSON.stringify(samples));
+      }
+      if (localStorage.getItem("studysprint.settings.v1") === null) {
+        localStorage.setItem("studysprint.settings.v1", JSON.stringify({ goal: 10, theme: "dark", examName: "", examDate: "" }));
+      }
+    } catch (error) {
+      console.warn("Could not initialise local StudySprint data:", error);
+    }
+  }
+
+  function loadApp() {
+    if (appLoaded || document.querySelector('script[data-studysprint-app="true"]')) return;
+    appLoaded = true;
+    const script = document.createElement("script");
+    script.src = "app.js";
+    script.dataset.studysprintApp = "true";
+    script.onerror = () => {
+      appLoaded = false;
+      console.error("StudySprint app.js could not be loaded.");
+    };
+    document.body.appendChild(script);
+  }
 
   async function fetchCloudData(user) {
+    const localSessionsRaw = localStorage.getItem("studysprint.sessions.v1") || "[]";
+    const localSettingsRaw = localStorage.getItem("studysprint.settings.v1") || "{}";
+    // Preserve guest work as a recovery copy before switching account datasets.
+    localStorage.setItem("studysprint.guest.sessions.backup.v1", localSessionsRaw);
+    localStorage.setItem("studysprint.guest.settings.backup.v1", localSettingsRaw);
+
     const [sessionsResult, settingsResult] = await Promise.all([
-      client
-        .from("study_sessions")
-        .select("id,date,subject,minutes,confidence,notes,created_at")
-        .eq("user_id", user.id),
-
-      client
-        .from("user_settings")
-        .select("goal,theme,exam_name,exam_date")
-        .eq("user_id", user.id)
-        .maybeSingle()
+      client.from("study_sessions").select("id,date,subject,minutes,confidence,notes,created_at").eq("user_id", user.id),
+      client.from("user_settings").select("goal,theme,exam_name,exam_date").eq("user_id", user.id).maybeSingle()
     ]);
-
     if (sessionsResult.error) throw sessionsResult.error;
     if (settingsResult.error) throw settingsResult.error;
 
-    const cloudSessions = (sessionsResult.data || []).map((s) => ({
-      id: String(s.id),
-      date: s.date,
-      subject: s.subject,
-      minutes: s.minutes,
-      confidence: s.confidence,
-      notes: s.notes || "",
-      createdAt: Number(s.created_at) || Date.now()
+    let cloudSessions = (sessionsResult.data || []).map(s => ({
+      id: String(s.id), date: s.date, subject: s.subject, minutes: s.minutes,
+      confidence: s.confidence, notes: s.notes || "", createdAt: Number(s.created_at) || Date.now()
     }));
 
-    const localOwner = localStorage.getItem(
-      "studysprint.local.owner"
-    );
-
-    const localBelongsToThisUser =
-      !localOwner || localOwner === user.id;
-
-    let localSessions = [];
-
-    try {
-      localSessions = JSON.parse(
-        localStorage.getItem("studysprint.sessions.v1") || "[]"
-      );
-    } catch {
-      localSessions = [];
+    if (!cloudSessions.length) {
+      let guestSessions = [];
+      try { guestSessions = JSON.parse(localSessionsRaw); } catch {}
+      if (Array.isArray(guestSessions) && guestSessions.length) {
+        const rows = guestSessions.map(s => ({
+          id: String(s.id), user_id: user.id, date: s.date, subject: s.subject,
+          minutes: Number(s.minutes), confidence: Number(s.confidence), notes: s.notes || "",
+          created_at: Number(s.createdAt) || Date.now()
+        }));
+        const { error } = await client.from("study_sessions").upsert(rows, { onConflict: "id" });
+        if (error) throw error;
+        cloudSessions = guestSessions;
+      }
     }
-
-    // Migrate old local sessions only when safe.
-    if (
-      cloudSessions.length === 0 &&
-      localBelongsToThisUser &&
-      Array.isArray(localSessions) &&
-      localSessions.length
-    ) {
-      const rows = localSessions.map((s) => ({
-        id: String(s.id),
-        user_id: user.id,
-        date: s.date,
-        subject: s.subject,
-        minutes: Number(s.minutes),
-        confidence: Number(s.confidence),
-        notes: s.notes || "",
-        created_at: Number(s.createdAt) || Date.now()
-      }));
-
-      const { error } = await client
-        .from("study_sessions")
-        .upsert(rows, { onConflict: "id" });
-
-      if (error) throw error;
-
-      cloudSessions.push(...localSessions);
-    }
-
-    localStorage.setItem(
-      "studysprint.sessions.v1",
-      JSON.stringify(cloudSessions)
-    );
+    localStorage.setItem("studysprint.sessions.v1", JSON.stringify(cloudSessions));
 
     const cloudSettings = settingsResult.data;
-
     if (cloudSettings) {
-      localStorage.setItem(
-        "studysprint.settings.v1",
-        JSON.stringify({
-          goal: Number(cloudSettings.goal),
-          theme: cloudSettings.theme,
-          examName: cloudSettings.exam_name || "",
-          examDate: cloudSettings.exam_date || ""
-        })
-      );
+      localStorage.setItem("studysprint.settings.v1", JSON.stringify({
+        goal: Number(cloudSettings.goal) || 10, theme: cloudSettings.theme,
+        examName: cloudSettings.exam_name || "", examDate: cloudSettings.exam_date || ""
+      }));
     } else {
       let localSettings = {};
-
-      if (localBelongsToThisUser) {
-        try {
-          localSettings = JSON.parse(
-            localStorage.getItem("studysprint.settings.v1") || "{}"
-          );
-        } catch {
-          localSettings = {};
-        }
-      }
-
+      try { localSettings = JSON.parse(localSettingsRaw); } catch {}
       const row = {
-        user_id: user.id,
-        goal: Number(localSettings.goal) || 10,
+        user_id: user.id, goal: Number(localSettings.goal) || 10,
         theme: localSettings.theme === "light" ? "light" : "dark",
-        exam_name: localSettings.examName || "",
-        exam_date: localSettings.examDate || null
+        exam_name: localSettings.examName || "", exam_date: localSettings.examDate || null
       };
-
-      const { error } = await client
-        .from("user_settings")
-        .upsert(row, { onConflict: "user_id" });
-
+      const { error } = await client.from("user_settings").upsert(row, { onConflict: "user_id" });
       if (error) throw error;
-
-      localStorage.setItem(
-        "studysprint.settings.v1",
-        JSON.stringify({
-          goal: row.goal,
-          theme: row.theme,
-          examName: row.exam_name,
-          examDate: row.exam_date || ""
-        })
-      );
+      localStorage.setItem("studysprint.settings.v1", JSON.stringify({
+        goal: row.goal, theme: row.theme, examName: row.exam_name, examDate: row.exam_date || ""
+      }));
     }
-
     localStorage.setItem("studysprint.local.owner", user.id);
   }
-
-  // --------------------------------------------------
-  // CLOUD SYNC BRIDGE
-  // --------------------------------------------------
 
   function installCloudBridge(user) {
     window.StudySprintCloud = {
       userId: user.id,
-
       async updatePassword(password) {
-        const { error } = await client.auth.updateUser({
-          password
-        });
-
-        return {
-          error: error?.message || null
-        };
+        const { error } = await client.auth.updateUser({ password });
+        return { error: error?.message || null };
       },
-
-      async updateProfile(name) {
-        const cleanName = String(name || "").trim();
-        if (!cleanName) return { error: "Enter a display name." };
-
-        const { data, error } = await client.auth.updateUser({
-          data: {
-            username: cleanName,
-            full_name: cleanName,
-            name: cleanName
-          }
-        });
-
-        if (error) return { error: error.message };
-
-        user = data.user || user;
-        window.StudySprintUser = user;
-
-        [
-          "sidebar-user-name",
-          "topbar-name",
-          "welcome-name",
-          "account-display-name"
-        ].forEach(id => {
-          const element = $(id);
-          if (element) element.textContent = cleanName;
-        });
-
-        [
-          "sidebar-avatar",
-          "topbar-avatar",
-          "account-avatar"
-        ].forEach(id => {
-          const element = $(id);
-          if (element) element.textContent = cleanName.charAt(0).toUpperCase();
-        });
-
-        return { error: null };
-      },
-
       async syncSessions(sessions) {
-        const rows = sessions.map((s) => ({
-          id: String(s.id),
-          user_id: user.id,
-          date: s.date,
-          subject: s.subject,
-          minutes: Number(s.minutes),
-          confidence: Number(s.confidence),
-          notes: s.notes || "",
+        const rows = sessions.map(s => ({
+          id: String(s.id), user_id: user.id, date: s.date, subject: s.subject,
+          minutes: Number(s.minutes), confidence: Number(s.confidence), notes: s.notes || "",
           created_at: Number(s.createdAt) || Date.now()
         }));
-
         if (rows.length) {
-          const { error } = await client
-            .from("study_sessions")
-            .upsert(rows, { onConflict: "id" });
-
-          if (error) {
-            console.error("Study session sync failed", error);
-            window.dispatchEvent(
-              new CustomEvent("studysprint:sync-error")
-            );
-            return;
-          }
+          const { error } = await client.from("study_sessions").upsert(rows, { onConflict: "id" });
+          if (error) { console.error("Study session sync failed", error); return; }
         }
-
-        const { data: existing, error: readError } =
-          await client
-            .from("study_sessions")
-            .select("id")
-            .eq("user_id", user.id);
-
-        if (readError) {
-          console.error(readError);
-          return;
-        }
-
-        const keep = new Set(rows.map((r) => r.id));
-
-        const remove = (existing || [])
-          .map((x) => String(x.id))
-          .filter((id) => !keep.has(id));
-
+        const { data: existing, error: readError } = await client.from("study_sessions").select("id").eq("user_id", user.id);
+        if (readError) { console.error(readError); return; }
+        const keep = new Set(rows.map(r => r.id));
+        const remove = (existing || []).map(x => String(x.id)).filter(id => !keep.has(id));
         if (remove.length) {
-          const { error } = await client
-            .from("study_sessions")
-            .delete()
-            .eq("user_id", user.id)
-            .in("id", remove);
-
-          if (error) {
-            console.error("Study session delete sync failed", error);
-          }
+          const { error } = await client.from("study_sessions").delete().eq("user_id", user.id).in("id", remove);
+          if (error) console.error("Study session delete sync failed", error);
         }
       },
-
       async syncSettings(settings) {
-        const { error } = await client
-          .from("user_settings")
-          .upsert(
-            {
-              user_id: user.id,
-              goal: Number(settings.goal) || 10,
-              theme: settings.theme === "light" ? "light" : "dark",
-              exam_name: settings.examName || "",
-              exam_date: settings.examDate || null
-            },
-            { onConflict: "user_id" }
-          );
-
-        if (error) {
-          console.error("Settings sync failed", error);
-          window.dispatchEvent(
-            new CustomEvent("studysprint:sync-error")
-          );
-        }
+        const { error } = await client.from("user_settings").upsert({
+          user_id: user.id, goal: Number(settings.goal) || 10,
+          theme: settings.theme === "light" ? "light" : "dark",
+          exam_name: settings.examName || "", exam_date: settings.examDate || null
+        }, { onConflict: "user_id" });
+        if (error) console.error("Settings sync failed", error);
       }
     };
   }
 
-  // --------------------------------------------------
-  // START APPLICATION
-  // --------------------------------------------------
-
-  async function startApp(user) {
+  async function activateAccount(user) {
     try {
-      say("Loading your saved study data...");
-
       await fetchCloudData(user);
+      signedInUser = user;
+      window.StudySprintUser = user;
       installCloudBridge(user);
-      showApp(user);
-
-      if (appScriptLoaded) return;
-
-      appScriptLoaded = true;
-
-      const existingScript = document.querySelector(
-        'script[data-studysprint-app="true"]'
-      );
-
-      if (existingScript) return;
-
-      const script = document.createElement("script");
-
-      script.src = "app.js";
-      script.dataset.studysprintApp = "true";
-
-      script.onerror = () => {
-        appScriptLoaded = false;
-        showAuth();
-        say(
-          "StudySprint could not load. Please refresh and try again."
-        );
-      };
-
-      document.body.appendChild(script);
-
+      updateIdentity(user);
+      closeAuth();
+      // Refresh the visible app using the same stored data now loaded from cloud.
+      window.dispatchEvent(new CustomEvent("studysprint:account-ready"));
+      setTimeout(() => location.reload(), 120);
     } catch (error) {
-      console.error("StudySprint startup error:", error);
-
-      showAuth();
-
-      say(
-        "We couldn't load your cloud data. Check your Supabase setup and try again. (" +
-        error.message +
-        ")"
-      );
+      console.error("Account activation failed:", error);
+      setMessage(`Signed in, but cloud data could not load: ${error.message}. Check your Supabase tables and RLS policies.`, "error");
     }
   }
 
-  // --------------------------------------------------
-  // AUTHENTICATION INITIALIZATION
-  // --------------------------------------------------
-
-  async function init() {
-    if (!screen || !app || !message) {
-      console.error("StudySprint authentication HTML elements are missing.");
-      return;
-    }
-
-    showAuth();
-
-    if (
-      !cfg.url ||
-      !cfg.anonKey ||
-      cfg.url.includes("YOUR-PROJECT-REF") ||
-      cfg.anonKey.includes("YOUR_SUPABASE") ||
-      cfg.anonKey === "I CANT SHARE"
-    ) {
-      say(
-        "Setup needed: add your real Supabase Project URL and publishable/anon key in supabase-config.js."
-      );
-
-      if ($("auth-submit")) $("auth-submit").disabled = true;
-      if ($("google-auth")) $("google-auth").disabled = true;
-
-      return;
-    }
-
-    if (!window.supabase?.createClient) {
-      say(
-        "Supabase library did not load. Check your internet connection and refresh."
-      );
-      return;
-    }
-
-    client = window.supabase.createClient(
-      cfg.url,
-      cfg.anonKey,
-      {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true
-        }
-      }
-    );
-
-    const {
-      data: { session },
-      error
-    } = await client.auth.getSession();
-
-    if (error) {
-      say(error.message);
-      return;
-    }
-
-    // Existing logged-in account.
-    if (session?.user) {
-      await startApp(session.user);
-      return;
-    }
-
-    setMode("signin");
-
-    // Sign-in tab.
-    $("signin-tab")?.addEventListener("click", () => {
-      setMode("signin");
+  function bindEvents() {
+    $("header-auth-button")?.addEventListener("click", () => openAuth("signin"));
+    $("account-auth-open")?.addEventListener("click", () => openAuth("signin"));
+    $("auth-modal-signin-tab")?.addEventListener("click", () => setMode("signin"));
+    $("auth-modal-signup-tab")?.addEventListener("click", () => setMode("signup"));
+    $("auth-modal-close")?.addEventListener("click", closeAuth);
+    $("auth-modal-backdrop")?.addEventListener("click", event => {
+      if (event.target === $("auth-modal-backdrop")) closeAuth();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && $("auth-modal-backdrop") && !$("auth-modal-backdrop").hidden) closeAuth();
     });
 
-    // Create-account tab.
-    $("signup-tab")?.addEventListener("click", () => {
-      setMode("signup");
-    });
-
-    // Email/password form.
-    $("auth-form")?.addEventListener("submit", async (event) => {
+    $("optional-auth-form")?.addEventListener("submit", async event => {
       event.preventDefault();
-      say("");
-
-      const email = $("auth-email")?.value.trim() || "";
-      const password = $("auth-password")?.value || "";
-      const name = $("auth-name")?.value.trim() || "";
-      const confirmPassword =
-        $("auth-confirm-password")?.value || "";
-
-      const submitButton = $("auth-submit");
-
-      if (!email || !password) {
-        say("Please enter your email address and password.");
+      setMessage("");
+      if (!client) {
+        setMessage("Account access is not configured yet. Add your Supabase publishable key in supabase-config.js, then refresh.");
         return;
       }
-
-      if (submitButton) submitButton.disabled = true;
-
+      const email = $("optional-auth-email")?.value.trim() || "";
+      const password = $("optional-auth-password")?.value || "";
+      const name = $("optional-auth-name")?.value.trim() || "";
+      const confirm = $("optional-auth-confirm")?.value || "";
+      const submit = $("optional-auth-submit");
+      if (!email || !password) return setMessage("Enter your email address and password.");
+      if (submit) submit.disabled = true;
       try {
         if (mode === "signup") {
-          if (!name) {
-            throw new Error("Please enter your name.");
-          }
-
-          if (password.length < 6) {
-            throw new Error("Password must contain at least 6 characters.");
-          }
-
-          if (password !== confirmPassword) {
-            throw new Error("Your passwords do not match.");
-          }
-
+          if (!name) throw new Error("Please enter your name.");
+          if (password.length < 6) throw new Error("Password must contain at least 6 characters.");
+          if (password !== confirm) throw new Error("Your passwords do not match.");
           const { data, error } = await client.auth.signUp({
-            email,
-            password,
-            options: {
-              data: {
-                username: name,
-                full_name: name,
-                name: name
-              }
-            }
+            email, password,
+            options: { data: { username: name, full_name: name, name } }
           });
-
           if (error) throw error;
-
           if (data.session && data.user) {
-            await startApp(data.user);
+            await activateAccount(data.user);
           } else {
-            say(
-              "Your account has been created. Please check your email to confirm it, then sign in.",
-              "success"
-            );
+            setMessage("Account created. Check your email to confirm it, then sign in.", "success");
           }
-
         } else {
-          const { data, error } =
-            await client.auth.signInWithPassword({
-              email,
-              password
-            });
-
+          const { data, error } = await client.auth.signInWithPassword({ email, password });
           if (error) throw error;
-
-          await startApp(data.user);
+          await activateAccount(data.user);
         }
-
       } catch (error) {
-        console.error("Authentication error:", error);
-        say(error.message || "Authentication failed. Please try again.");
-
+        console.error("Optional account authentication failed:", error);
+        setMessage(error.message || "Could not complete account access.");
       } finally {
-        if (submitButton) submitButton.disabled = false;
+        if (submit) submit.disabled = false;
       }
     });
 
-    // Google authentication.
-    $("google-auth")?.addEventListener("click", async () => {
-      say("");
-
-      const googleButton = $("google-auth");
-
-      if (googleButton) googleButton.disabled = true;
-
+    $("optional-auth-google")?.addEventListener("click", async () => {
+      if (!client) return setMessage("Add your Supabase publishable key in supabase-config.js before using Google sign-in.");
       try {
         const { error } = await client.auth.signInWithOAuth({
           provider: "google",
-          options: {
-            redirectTo: location.origin + location.pathname,
-            queryParams: {
-              prompt: "select_account"
-            }
-          }
+          options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } }
         });
-
         if (error) throw error;
-
       } catch (error) {
-        say(error.message || "Google sign-in failed.");
-
-        if (googleButton) googleButton.disabled = false;
+        setMessage(error.message || "Google sign-in failed.");
       }
     });
 
-    // Forgot password.
-    $("forgot-password")?.addEventListener("click", async () => {
-      const email = $("auth-email")?.value.trim() || "";
-
-      if (!email) {
-        say("Please enter your email address first.");
-        return;
-      }
-
+    $("optional-auth-forgot")?.addEventListener("click", async () => {
+      if (!client) return setMessage("Account access is not configured yet. Add your Supabase publishable key first.");
+      const email = $("optional-auth-email")?.value.trim() || "";
+      if (!email) return setMessage("Enter your email address first.");
       try {
-        const { error } =
-          await client.auth.resetPasswordForEmail(email, {
-            redirectTo: location.origin + location.pathname
-          });
-
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: location.origin + location.pathname
+        });
         if (error) throw error;
-
-        say(
-          "If an account exists for that email, a password-reset link has been sent.",
-          "success"
-        );
-
+        setMessage("If an account exists for that email, a password-reset link has been sent.", "success");
       } catch (error) {
-        say(error.message);
+        setMessage(error.message);
       }
     });
 
-    // Handle sign-out from another part of the application.
-    client.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") {
+    $("signout-button")?.addEventListener("click", async () => {
+      if (!client) return;
+      const button = $("signout-button");
+      if (button) button.disabled = true;
+      try {
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+        window.StudySprintCloud = null;
+        window.StudySprintUser = guestUser();
         location.reload();
+      } catch (error) {
+        if (button) button.disabled = false;
+        alert(`Could not sign out: ${error.message}`);
       }
     });
   }
 
-  init().catch((error) => {
-    console.error("StudySprint authentication initialization failed:", error);
-    showAuth();
-    say("Something went wrong while starting StudySprint. Please refresh the page.");
-  });
+  async function init() {
+    if (!app) {
+      console.error("StudySprint app shell is missing.");
+      return;
+    }
+    initGuestData();
+    window.StudySprintUser = guestUser();
+    window.StudySprintCloud = null;
+    app.hidden = false;
+    document.body.classList.add("studysprint-public");
+    updateIdentity(window.StudySprintUser);
+    bindEvents();
+    loadApp();
 
+    const hasConfig = cfg.url && cfg.anonKey &&
+      !String(cfg.anonKey).toLowerCase().includes("cant share") &&
+      !String(cfg.anonKey).toLowerCase().includes("your_") &&
+      !String(cfg.anonKey).toLowerCase().includes("placeholder");
+
+    if (hasConfig && window.supabase?.createClient) {
+      client = window.supabase.createClient(cfg.url, cfg.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      const { data, error } = await client.auth.getSession();
+      if (error) console.warn("Could not restore optional account session:", error);
+      if (data?.session?.user) await activateAccount(data.session.user);
+    }
+  }
+
+  init().catch(error => console.error("StudySprint initialisation failed:", error));
 })();

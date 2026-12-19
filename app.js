@@ -515,10 +515,13 @@
       const element = $(id);
       if (!element) return;
 
+      const emailText = user.isDemo
+        ? "Local demo · saved in this browser"
+        : (user.email || "");
       if (element.tagName === "INPUT") {
-        element.value = user.email || "";
+        element.value = user.isDemo ? "" : (user.email || "");
       } else {
-        element.textContent = user.email || "";
+        element.textContent = emailText;
       }
     });
 
@@ -533,8 +536,9 @@
     });
 
     if ($("account-provider")) {
-      $("account-provider").textContent =
-        user.app_metadata?.provider || "Email";
+      $("account-provider").textContent = user.isDemo
+        ? "Guest access"
+        : (user.app_metadata?.provider || "Email");
     }
   }
 
